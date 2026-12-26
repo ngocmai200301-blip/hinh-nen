@@ -70,8 +70,9 @@ AGENT="$HOME/Library/LaunchAgents/vn.hinhnenmai.hinhnendong.plist"
 # Tắt và xoá hẳn mọi bản cũ (bản mở cửa sổ web), kể cả biểu tượng trong Dock
 launchctl bootout "gui/$UID_NAY" "$AGENT" 2>/dev/null || true
 pkill -f 'Applications/H.*Mai\.app/Contents/MacOS' 2>/dev/null || true
-sleep 1
+for i in 1 2 3 4 5 6 7 8 9 10; do pgrep -f 'Applications/H.*Mai\.app/Contents/MacOS' >/dev/null 2>&1 || break; sleep 0.5; done
 pkill -9 -f 'Applications/H.*Mai\.app/Contents/MacOS' 2>/dev/null || true
+sleep 1
 for f in "$HOME/Applications/"H*Mai.app; do [ -e "$f" ] && rm -rf "$f"; done || true
 TAM="$DIR/dock.plist"
 if defaults export com.apple.dock "$TAM" 2>/dev/null; then
@@ -252,35 +253,49 @@ function batDau() {
   if (!duocDungPhim()) hoiQuyen(); else nghePhim();
   $.NSTimer.scheduledTimerWithTimeIntervalTargetSelectorUserInfoRepeats(3, dk, 'nhip:', null, true);
 }
-function run() { batDau(); }
-function reopen() { batDau(); }
+function ghi(t) { try { $.NSLog('HinhNen: ' + t); } catch (e) {} }
+function run() { try { batDau(); ghi('da chay, so man hinh ' + cacCuaSo.length); } catch (e) { ghi('LOI ' + e); } }
+function reopen() { try { batDau(); } catch (e) { ghi('LOI ' + e); } }
 EOJ
-osacompile -l JavaScript -s -o "$APP" "$JS" || echo "LỖI: không tạo được ứng dụng hình nền (chụp màn hình dòng này gửi Claude)"
+osacompile -l JavaScript -s -o "$APP" "$JS" 2>&1 | grep -v "replacing existing signature" || true
+LOG="$DIR/hinh-nen-dong.log"
 if [ -d "$APP" ]; then
-  /usr/libexec/PlistBuddy -c "Add :LSUIElement bool true" "$APP/Contents/Info.plist" >/dev/null 2>&1 && codesign --force --sign - "$APP" >/dev/null 2>&1 || true
+  /usr/libexec/PlistBuddy -c "Add :LSUIElement bool true" "$APP/Contents/Info.plist" >/dev/null 2>&1 && codesign --force --sign - "$APP" >/dev/null 2>&1
+  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP" >/dev/null 2>&1
+  B=$(ls "$APP/Contents/MacOS" 2>/dev/null | head -1)
+  BIN="$APP/Contents/MacOS/${B:-applet}"
+  : > "$LOG"
   cat > "$AGENT" <<EOA
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>Label</key><string>vn.hinhnenmai.hinhnendong</string>
-  <key>ProgramArguments</key><array><string>/usr/bin/open</string><string>-g</string><string>$APP</string></array>
+  <key>ProgramArguments</key><array><string>$BIN</string></array>
   <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+  <key>ThrottleInterval</key><integer>10</integer>
+  <key>LimitLoadToSessionType</key><string>Aqua</string>
+  <key>ProcessType</key><string>Interactive</string>
+  <key>StandardOutPath</key><string>$LOG</string>
+  <key>StandardErrorPath</key><string>$LOG</string>
 </dict></plist>
 EOA
+  launchctl bootout "gui/$UID_NAY/vn.hinhnenmai.hinhnendong" 2>/dev/null || true
   launchctl bootout "gui/$UID_NAY" "$AGENT" 2>/dev/null || true
   sleep 1
   launchctl bootstrap "gui/$UID_NAY" "$AGENT" 2>/dev/null || launchctl load -w "$AGENT" 2>/dev/null || true
-  sleep 2
-  pgrep -f "HinhNenCuaMai.app/Contents/MacOS" >/dev/null 2>&1 || open -g "$APP"
+  launchctl kickstart "gui/$UID_NAY/vn.hinhnenmai.hinhnendong" 2>/dev/null || true
+  for i in 1 2 3 4 5 6 7 8 9 10; do pgrep -f "HinhNenCuaMai.app/Contents/MacOS" >/dev/null 2>&1 && break; sleep 1; done
+  pgrep -f "HinhNenCuaMai.app/Contents/MacOS" >/dev/null 2>&1 || open -n -g "$APP" 2>/dev/null
   echo "Đã bật hình nền động."
 else
-  echo "Không tạo được hình nền động trên máy này. Ảnh nền thật vẫn được đặt."
+  echo "LỖI: không tạo được ứng dụng hình nền động (chụp màn hình cửa sổ này gửi Claude)."
 fi
 
 echo ""
 echo "XONG. Hình nền và màn hình khoá Mac sẽ đổi ảnh thật mỗi 2 giờ, theo mùa. Ảnh đầu tiên hiện sau vài giây."
 sleep 6
-if pgrep -f 'HinhNenCuaMai.app/Contents/MacOS' >/dev/null 2>&1; then echo "KIỂM TRA: hình nền động ĐANG CHẠY."; else echo "KIỂM TRA: hình nền động KHÔNG CHẠY (chụp màn hình cửa sổ này gửi Claude)."; fi
+if pgrep -f 'HinhNenCuaMai.app/Contents/MacOS' >/dev/null 2>&1; then echo "KIỂM TRA: hình nền động ĐANG CHẠY."; else echo "KIỂM TRA: hình nền động KHÔNG CHẠY (chụp màn hình cửa sổ này gửi Claude)."; echo "--- nhật ký lỗi ---"; tail -n 15 "$LOG" 2>/dev/null; fi
 echo "Nhấp vào chỗ trống trên màn hình nền để chơi: 4 lần đổi hình, 5 lần đổi hiệu ứng."
 echo "Phím tắt: Control + Option + → đổi hình, Control + Option + E đổi hiệu ứng, Control + Option + P bấm chơi."
 echo "Nếu macOS hỏi quyền Trợ năng cho HinhNenCuaMai, bật lên để dùng phím tắt."
