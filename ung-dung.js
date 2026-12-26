@@ -899,6 +899,8 @@
     else if (k === 'anh') { khamPha('gocnhin'); anhKhac(); }
   };
   window.__anhNen = function () { return (anhNay && anhNay.u) || ''; };
+  // Khi là hình nền trên Mac: ghi ảnh đang hiện vào tiêu đề để app đặt cùng ảnh cho màn hình nền và màn hình khoá
+  if (window.__laHinhNen) setInterval(function () { var u = window.__anhNen(); if (u && document.title !== 'anh:' + u) document.title = 'anh:' + u; }, 2000);
   window.__diChuot = function (x, y) {
     document.documentElement.style.setProperty('--px', ((x / innerWidth - 0.5) * -22) + 'px');
     document.documentElement.style.setProperty('--py', ((y / innerHeight - 0.5) * -14) + 'px');
