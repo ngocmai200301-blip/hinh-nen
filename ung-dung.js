@@ -880,6 +880,24 @@
   }
   addEventListener('click', function (e) {
     if (trenGiaoDien(e.target) || bangMo) return;
+    demNhapTang();
+  });
+  // Khi chạy làm hình nền (sau biểu tượng), app trên Mac chuyển cú nhấp và di chuột vào đây
+  window.__nhapNen = function (x, y) {
+    hoatDong();
+    var t = document.elementFromPoint ? document.elementFromPoint(x, y) : null;
+    if (t && trenGiaoDien(t) && t.click) { t.click(); return; }
+    if (bangMo) { dongBang(); return; }
+    if (laTroiDem()) { HU.chomSao(x, y); khamPha('chomsao'); } else { HU.no(x, y); khamPha('gieo'); }
+    demNhapTang();
+  };
+  window.__anhNen = function () { return (anhNay && anhNay.u) || ''; };
+  window.__diChuot = function (x, y) {
+    document.documentElement.style.setProperty('--px', ((x / innerWidth - 0.5) * -22) + 'px');
+    document.documentElement.style.setProperty('--py', ((y / innerHeight - 0.5) * -14) + 'px');
+    try { HU.chuot(x, y); } catch (e) {}
+  };
+  function demNhapTang() {
     demNhap++; clearTimeout(henNhap);
     henNhap = setTimeout(function () {
       var n = demNhap; demNhap = 0;
@@ -887,8 +905,8 @@
       else if (n === 3) buuThiep();
       else if (n === 4) { khamPha('bonnhap'); canhTiep(1); bao('<b>Hình nền khác</b> · nhấp 4 lần để đổi tiếp', 2); }
       else if (n >= 5) fxKhac();
-    }, 380);
-  });
+    }, 420);
+  }
   addEventListener('wheel', function (e) {
     if (bangMo || trenGiaoDien(e.target)) return;
     e.preventDefault(); hoatDong();

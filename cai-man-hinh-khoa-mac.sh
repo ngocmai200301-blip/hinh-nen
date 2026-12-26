@@ -18,6 +18,8 @@ mkdir -p "$DIR" "$HOME/Library/LaunchAgents"
 
 cat > "$DIR/doi-anh.sh" <<'EOS'
 #!/bin/bash
+# Khi hình nền động đang chạy, nó tự đặt ảnh màn hình khoá trùng cảnh đang hiện, nên bỏ qua
+pgrep -f 'HinhNenCuaMai.app/Contents/MacOS' >/dev/null 2>&1 && exit 0
 DIR="$HOME/Library/Application Support/HinhNenMai"
 THANG=$((10#$(date +%m))); GIO=$((10#$(date +%H)))
 CHUNG=("Mount Fuji" "Machu Picchu" "Santorini" "Matterhorn" "Lofoten" "Dolomites" "Hallstatt" "Moraine Lake" "Grand Canyon" "Yosemite"
@@ -107,7 +109,8 @@ ObjC.registerSubclass({
     'choi:': { types: ['void', ['id']], implementation: function () { datCheDo(!dangChoi); } },
     'khac:': { types: ['void', ['id']], implementation: function () { chayJs("document.getElementById('bSau').click()"); } },
     'hieuUng:': { types: ['void', ['id']], implementation: function () { chayJs("document.dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true}))"); } },
-    'thoat:': { types: ['void', ['id']], implementation: function () { $.NSApplication.sharedApplication.terminate(null); } }
+    'thoat:': { types: ['void', ['id']], implementation: function () { $.NSApplication.sharedApplication.terminate(null); } },
+    'dongBo:': { types: ['void', ['id']], implementation: function () { dongBo(); } }
   }
 });
 var LOP = 'NSWindow';
@@ -156,7 +159,67 @@ function batDau() {
   themMuc(menu, 'Tắt hình nền động', 'thoat:');
   thanh.setMenu(menu);
 }
-function run() { batDau(); }
+var theoDoi = [], cuoiDi = 0;
+function viTriTrong(i, p) {
+  var k = cacCuaSo[i].frame;
+  if (p.x < k.origin.x || p.x > k.origin.x + k.size.width || p.y < k.origin.y || p.y > k.origin.y + k.size.height) return null;
+  return { x: Math.round(p.x - k.origin.x), y: Math.round(k.size.height - (p.y - k.origin.y)) };
+}
+function laManHinhNen(p) {
+  try {
+    var so = $.NSWindow.windowNumberAtPointBelowWindowWithWindowNumber(p, 0);
+    if (!so) return true;
+    var ds = ObjC.castRefToObject($.CGWindowListCopyWindowInfo(8, so));
+    if (!ds || ds.count === 0) return true;
+    var lop = ds.objectAtIndex(0).objectForKey('kCGWindowLayer');
+    return lop.intValue < 0;
+  } catch (e) { return false; }
+}
+function ngheMan() {
+  try {
+    theoDoi.push($.NSEvent.addGlobalMonitorForEventsMatchingMaskHandler(1 << 1, function () {
+      if (dangChoi) return;
+      var p = $.NSEvent.mouseLocation;
+      if (!laManHinhNen(p)) return;
+      for (var i = 0; i < cacCuaSo.length; i++) { var v = viTriTrong(i, p); if (v) { try { cacWeb[i].evaluateJavaScriptCompletionHandler('window.__nhapNen&&window.__nhapNen(' + v.x + ',' + v.y + ')', null); } catch (e) {} } }
+    }));
+    theoDoi.push($.NSEvent.addGlobalMonitorForEventsMatchingMaskHandler(1 << 5, function () {
+      if (dangChoi) return;
+      var bay = Date.now(); if (bay - cuoiDi < 60) return; cuoiDi = bay;
+      var p = $.NSEvent.mouseLocation;
+      for (var i = 0; i < cacCuaSo.length; i++) { var v = viTriTrong(i, p); if (v) { try { cacWeb[i].evaluateJavaScriptCompletionHandler('window.__diChuot&&window.__diChuot(' + v.x + ',' + v.y + ')', null); } catch (e) {} } }
+    }));
+  } catch (e) {}
+}
+// Đồng bộ màn hình khoá: đặt ảnh nền hệ thống trùng với cảnh đang hiện
+var THU_MUC = $.NSHomeDirectory().js + '/Library/Application Support/HinhNenMai';
+var anhDaDat = '';
+function datAnhHeThong(u) {
+  try {
+    var du = $.NSData.dataWithContentsOfURL($.NSURL.URLWithString(u));
+    if (!du || du.length < 20000) return;
+    var fm = $.NSFileManager.defaultManager;
+    fm.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(THU_MUC, true, null, null);
+    var cu = fm.contentsOfDirectoryAtPathError(THU_MUC, null);
+    if (cu) for (var i = 0; i < cu.count; i++) { var ten = cu.objectAtIndex(i).js; if (ten.indexOf('khoa-') === 0) fm.removeItemAtPathError(THU_MUC + '/' + ten, null); }
+    var tep = THU_MUC + '/khoa-' + Date.now() + '.jpg';
+    if (!du.writeToFileAtomically(tep, true)) return;
+    var url = $.NSURL.fileURLWithPath(tep), ws = $.NSWorkspace.sharedWorkspace, mh = $.NSScreen.screens;
+    for (var j = 0; j < mh.count; j++) ws.setDesktopImageURLForScreenOptionsError(url, mh.objectAtIndex(j), $({}), null);
+  } catch (e) {}
+}
+function dongBo() {
+  if (!cacWeb.length) return;
+  try {
+    cacWeb[0].evaluateJavaScriptCompletionHandler('window.__anhNen ? window.__anhNen() : ""', function (kq) {
+      try { var u = ObjC.unwrap(kq); if (typeof u === 'string' && /^https:\/\/upload\.wikimedia\.org\//.test(u) && u !== anhDaDat) { anhDaDat = u; datAnhHeThong(u); } } catch (e) {}
+    });
+  } catch (e) {}
+}
+function run() {
+  batDau(); ngheMan();
+  try { $.NSTimer.scheduledTimerWithTimeIntervalTargetSelectorUserInfoRepeats(20, dk, 'dongBo:', null, true); } catch (e) {}
+}
 function reopen() { if (!cacCuaSo.length) batDau(); }
 EOJ
 osacompile -l JavaScript -s -o "$APP" "$JS" >/dev/null 2>&1 || true
@@ -180,5 +243,5 @@ fi
 
 echo ""
 echo "XONG. Hình nền và màn hình khoá Mac sẽ đổi ảnh thật mỗi 2 giờ, theo mùa. Ảnh đầu tiên hiện sau vài giây."
-echo "Hình nền động nằm sau các biểu tượng và tự chạy khi mở máy. Bấm biểu tượng 🌄 trên thanh menu để chơi với hình nền, đổi hình hoặc tắt."
+echo "Hình nền động nằm sau các biểu tượng và tự chạy khi mở máy. Nhấp thẳng lên chỗ trống của màn hình nền để chơi (4 lần đổi hình, 5 lần đổi hiệu ứng). Màn hình khoá tự đổi theo đúng cảnh đang hiện. Biểu tượng 🌄 trên thanh menu để chơi sâu hơn hoặc tắt."
 echo "Bạn có thể đóng cửa sổ Terminal này."
