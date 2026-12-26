@@ -9,8 +9,8 @@ UID_NAY=$(id -u)
 
 if [ "$1" = "go" ]; then
   launchctl bootout "gui/$UID_NAY" "$PLIST" 2>/dev/null || true
-  rm -f "$PLIST"; rm -rf "$DIR"
-  echo "Đã gỡ phần đổi ảnh màn hình khoá."
+  rm -f "$PLIST"; rm -rf "$DIR"; rm -rf "$HOME/Applications/Hình nền của Mai.app"
+  echo "Đã gỡ phần đổi ảnh màn hình khoá và ứng dụng Hình nền của Mai."
   exit 0
 fi
 
@@ -60,6 +60,25 @@ EOP
 
 launchctl bootout "gui/$UID_NAY" "$PLIST" 2>/dev/null || true
 launchctl bootstrap "gui/$UID_NAY" "$PLIST"
+# Ứng dụng "Hình nền của Mai" trên máy: mở bản động toàn màn hình, bấm và chơi được
+APP="$HOME/Applications/Hình nền của Mai.app"
+LINK="https://ngocmai200301-blip.github.io/hinh-nen/"
+mkdir -p "$HOME/Applications"
+rm -rf "$APP"
+osacompile -o "$APP" -e "do shell script \"if [ -d '/Applications/Google Chrome.app' ]; then open -na 'Google Chrome' --args --app=$LINK --start-fullscreen; else open -a Safari '$LINK'; fi\"" >/dev/null 2>&1 || true
+if [ -d "$APP" ] && ! defaults read com.apple.dock persistent-apps 2>/dev/null | grep -q "HinhNenCuaMai\|Hình nền của Mai\|H%C3%ACnh"; then
+  defaults write com.apple.dock persistent-apps -array-add "<dict><key>tile-data</key><dict><key>file-data</key><dict><key>_CFURLString</key><string>$APP</string><key>_CFURLStringType</key><integer>0</integer></dict></dict></dict>" && killall Dock 2>/dev/null || true
+fi
+# Nếu máy có Plash: đặt bản động làm hình nền luôn (thay hình cũ)
+if [ -d "/Applications/Plash.app" ]; then
+  open -a Plash; sleep 3
+  open "plash:add?url=https%3A%2F%2Fngocmai200301-blip.github.io%2Fhinh-nen%2F&title=Hinh%20nen%20cua%20Mai" || true
+  echo "Đã đặt bản động làm hình nền trong Plash."
+else
+  [ -d "$APP" ] && open "$APP" || true
+fi
+
 echo ""
 echo "XONG. Hình nền và màn hình khoá Mac sẽ đổi ảnh thật mỗi 2 giờ, theo mùa. Ảnh đầu tiên hiện sau vài giây."
+echo "Ứng dụng Hình nền của Mai đã nằm trong Dock và thư mục Ứng dụng của bạn: bấm vào là mở bản động toàn màn hình."
 echo "Bạn có thể đóng cửa sổ Terminal này."
