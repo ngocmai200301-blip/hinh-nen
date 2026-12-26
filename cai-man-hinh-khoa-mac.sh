@@ -227,7 +227,7 @@ function nhip() {
   if (!cacWeb.length) return;
   try {
     cacWeb[0].evaluateJavaScriptCompletionHandler('window.__anhNen ? window.__anhNen() : ""', function (kq) {
-      try { var u = ObjC.unwrap(kq); if (typeof u === 'string' && /^https:\/\/upload\.wikimedia\.org\//.test(u) && u !== anhDaDat) { anhDaDat = u; datAnhHeThong(u); } } catch (e) {}
+      try { var u = ObjC.unwrap(kq); if (typeof u === 'string' && /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(u) && u !== anhDaDat) { anhDaDat = u; datAnhHeThong(u); } } catch (e) {}
     });
   } catch (e) {}
 }
