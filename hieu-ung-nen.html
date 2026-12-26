@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hiệu ứng trên hình nền</title>
+<!-- Chỉ có lớp hiệu ứng trong suốt (tuyết, lá, cánh hoa...). Ảnh nền là ảnh tĩnh của macOS ở phía sau. -->
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<script>window.__laHinhNen = true;</script>
+<script src="hieu-ung.js?v=9"></script>
+<script>
+(function () {
+  var HU = window.HieuUng;
+  // Hiệu ứng theo mùa (giống cách chọn ảnh nền) và theo giờ: tối thì thêm sao
+  var THEO_MUA = {
+    dong: [['tuyet'], ['tuyet', 'lapanh'], ['tuyet', 'suong']],
+    xuan: [['canhhoa'], ['canhhoa', 'buom'], ['bocongan', 'buom']],
+    ha: [['buom', 'nang'], ['bui', 'nang'], ['domdom']],
+    thu: [['la'], ['la', 'suong'], ['la', 'bui']]
+  };
+  function muaNay(d) { var t = d.getMonth() + 1; return t === 12 || t <= 2 ? 'dong' : t <= 5 ? 'xuan' : t <= 8 ? 'ha' : 'thu'; }
+  function chon() {
+    var d = new Date(), mua = muaNay(d), gio = d.getHours(), dem = gio >= 19 || gio < 5;
+    var bo = THEO_MUA[mua], ds = bo[Math.floor(d.getTime() / 1800000) % bo.length].slice();
+    if (dem) { ds = ds.filter(function (f) { return f !== 'nang' && f !== 'bui'; }); ds.push('sao'); if (mua === 'ha') ds.push('domdom'); }
+    HU.dat(ds, mua);
+  }
+  HU.khoiDong(document.getElementById('fx'));
+  HU.matDo(0.8);
+  HU.tietKiem(true);
+  chon();
+  setInterval(chon, 60000);
+})();
+</script>
+</body>
+</html>

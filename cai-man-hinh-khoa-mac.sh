@@ -37,8 +37,6 @@ mkdir -p "$DIR" "$HOME/Library/LaunchAgents"
 
 cat > "$DIR/doi-anh.sh" <<'EOS'
 #!/bin/bash
-# Khi hình nền động đang chạy, nó tự đặt ảnh màn hình khoá trùng cảnh đang hiện, nên bỏ qua
-pgrep -f 'HinhNenCuaMai.app/Contents/MacOS' >/dev/null 2>&1 && exit 0
 DIR="$HOME/Library/Application Support/HinhNenMai"
 THANG=$((10#$(date +%m))); GIO=$((10#$(date +%H)))
 CHUNG=("Mount Fuji" "Machu Picchu" "Santorini" "Matterhorn" "Lofoten" "Dolomites" "Hallstatt" "Moraine Lake" "Grand Canyon" "Yosemite"
@@ -108,46 +106,31 @@ JS="$DIR/hinh-nen-dong.js"
 cat > "$JS" <<'EOJ'
 ObjC.import('Cocoa');
 ObjC.import('WebKit');
-// Hình nền động của Mai. Không xin quyền gì, không dùng callback nào của macOS ngoài một đồng hồ.
+// Lớp hiệu ứng trong suốt (tuyết, lá, cánh hoa...) nằm trên ảnh nền tĩnh, dưới các biểu tượng.
+// Không xin quyền gì, không nhận cú nhấp, không tự mở lại.
 function ghi(t) { try { $.NSLog('HinhNen: ' + t); } catch (e) {} }
 try { ObjC.import('CoreGraphics'); } catch (e) {}
-var GOC = 'https://ngocmai200301-blip.github.io/hinh-nen/?hinhnen=1&t=' + Date.now();
-var MUC_NEN = -2147483628, MUC_CHOI = -2147483607;
-try { MUC_NEN = $.CGWindowLevelForKey(2); MUC_CHOI = $.CGWindowLevelForKey(3) + 1; } catch (e) {}
-var cacCuaSo = [], cacWeb = [], cacKhung = [], dangChoi = false, dk = null, mucChoi = null, thanh = null;
-var soLenh = 0, nutTruoc = 0, diemCu = null, demNhip = 0, anhDaDat = '';
-function guiLenh(i, lenh) {
-  try { soLenh++; cacWeb[i].loadRequest($.NSURLRequest.requestWithURL($.NSURL.URLWithString(GOC + '#' + lenh + '/' + soLenh))); } catch (e) { ghi('lenh ' + e); }
-}
-function guiTatCa(lenh) { for (var i = 0; i < cacWeb.length; i++) guiLenh(i, lenh); }
-function datCheDo(choi) {
-  dangChoi = choi;
-  for (var i = 0; i < cacCuaSo.length; i++) {
-    var c = cacCuaSo[i];
-    c.setLevel(choi ? MUC_CHOI : MUC_NEN);
-    c.setIgnoresMouseEvents(!choi);
-    if (choi) c.orderFront(null); else c.orderBack(null);
-    c.setFrameDisplay(cacKhung[i], true);
-  }
-  guiTatCa('che/' + (choi ? 1 : 0));
-  if (mucChoi) mucChoi.setTitle(choi ? 'Xong, cho hình nền về sau biểu tượng' : 'Bấm chơi với hình nền');
-}
+var DIA_CHI = 'https://ngocmai200301-blip.github.io/hinh-nen/hieu-ung-nen.html?t=' + Date.now();
+var MUC_NEN = -2147483628;
+try { MUC_NEN = $.CGWindowLevelForKey(2); } catch (e) {}
+var cacCuaSo = [], cacKhung = [], dk = null, thanh = null;
 function an(f) { return function () { try { f(); } catch (e) { ghi('loi ' + e); } }; }
 ObjC.registerSubclass({
-  name: 'MaiDieuKhien2', superclass: 'NSObject',
+  name: 'MaiHieuUng', superclass: 'NSObject',
   methods: {
-    'choi:': { types: ['void', ['id']], implementation: an(function () { datCheDo(!dangChoi); }) },
-    'khac:': { types: ['void', ['id']], implementation: an(function () { guiTatCa('p/sau'); }) },
-    'hieuUng:': { types: ['void', ['id']], implementation: an(function () { guiTatCa('p/hieuung'); }) },
     'thoat:': { types: ['void', ['id']], implementation: an(function () { $.NSApplication.sharedApplication.terminate(null); }) },
-    'nhip:': { types: ['void', ['id']], implementation: an(function () { nhip(); }) }
+    'nhip:': { types: ['void', ['id']], implementation: an(function () {
+      for (var k = 0; k < cacCuaSo.length; k++) {
+        var f = cacCuaSo[k].frame, kh = cacKhung[k];
+        if (f.size.height !== kh.size.height || f.size.width !== kh.size.width || f.origin.y !== kh.origin.y || f.origin.x !== kh.origin.x) cacCuaSo[k].setFrameDisplay(kh, true);
+      }
+    }) }
   }
 });
-function themMuc(menu, ten, hanhDong) {
-  var m = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent(ten, hanhDong, '');
-  m.setTarget(dk); menu.addItem(m); return m;
-}
-function taoCuaSo() {
+function batDau() {
+  if (cacCuaSo.length) return;
+  $.NSApplication.sharedApplication.setActivationPolicy(1);
+  dk = $.MaiHieuUng.alloc.init;
   var mh = $.NSScreen.screens;
   for (var i = 0; i < mh.count; i++) {
     var khung = mh.objectAtIndex(i).frame;
@@ -157,88 +140,28 @@ function taoCuaSo() {
     c.setIgnoresMouseEvents(true);
     c.setReleasedWhenClosed(false);
     c.setHasShadow(false);
-    c.setBackgroundColor($.NSColor.blackColor);
+    c.setOpaque(false);
+    c.setBackgroundColor($.NSColor.clearColor);
     var cfg = $.WKWebViewConfiguration.alloc.init;
-    try { cfg.setMediaTypesRequiringUserActionForPlayback(0); } catch (e) {}
     var w = $.WKWebView.alloc.initWithFrameConfiguration($.NSMakeRect(0, 0, khung.size.width, khung.size.height), cfg);
+    // Nền trong suốt. Nếu không làm được thì không hiện cửa sổ, để không che ảnh nền bằng màu trắng.
+    var trongSuot = false;
+    try { w.setValueForKey($.NSNumber.numberWithBool(false), 'drawsBackground'); trongSuot = !w.valueForKey('drawsBackground').boolValue; } catch (e) { ghi('nen ' + e); }
+    if (!trongSuot) { ghi('khong lam trong suot duoc, bo qua man hinh ' + i); continue; }
     w.setAutoresizingMask(18);
     c.setContentView(w);
-    w.loadRequest($.NSURLRequest.requestWithURL($.NSURL.URLWithString(GOC)));
+    w.loadRequest($.NSURLRequest.requestWithURL($.NSURL.URLWithString(DIA_CHI)));
     c.orderBack(null);
     c.setFrameDisplay(khung, true);
-    cacCuaSo.push(c); cacWeb.push(w); cacKhung.push(khung);
+    cacCuaSo.push(c); cacKhung.push(khung);
   }
-}
-function viTriTrong(i, p) {
-  var k = cacKhung[i];
-  if (p.x < k.origin.x || p.x > k.origin.x + k.size.width || p.y < k.origin.y || p.y > k.origin.y + k.size.height) return null;
-  return { x: Math.round(p.x - k.origin.x), y: Math.round(k.size.height - (p.y - k.origin.y)) };
-}
-function laManHinhNen(p) {
-  try {
-    var so = $.NSWindow.windowNumberAtPointBelowWindowWithWindowNumber(p, 0);
-    if (!so) return true;
-    var ds = ObjC.castRefToObject($.CGWindowListCopyWindowInfo(8, so));
-    if (ds && ds.count > 0) return ds.objectAtIndex(0).objectForKey('kCGWindowLayer').intValue < 0;
-  } catch (e) {}
-  try { return $.NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier.js === 'com.apple.finder'; } catch (e) { return false; }
-}
-function datAnhHeThong(u) {
-  try {
-    var thuMuc = $.NSHomeDirectory().js + '/Library/Application Support/HinhNenMai';
-    var du = $.NSData.dataWithContentsOfURL($.NSURL.URLWithString(u));
-    if (!du || du.length < 20000) return;
-    var fm = $.NSFileManager.defaultManager;
-    fm.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(thuMuc, true, null, null);
-    var cu = fm.contentsOfDirectoryAtPathError(thuMuc, null);
-    if (cu) for (var i = 0; i < cu.count; i++) { var ten = cu.objectAtIndex(i).js; if (ten.indexOf('khoa-') === 0) fm.removeItemAtPathError(thuMuc + '/' + ten, null); }
-    var tep = thuMuc + '/khoa-' + Date.now() + '.jpg';
-    if (!du.writeToFileAtomically(tep, true)) return;
-    var url = $.NSURL.fileURLWithPath(tep), ws = $.NSWorkspace.sharedWorkspace, mh = $.NSScreen.screens;
-    for (var j = 0; j < mh.count; j++) ws.setDesktopImageURLForScreenOptionsError(url, mh.objectAtIndex(j), $({}), null);
-  } catch (e) { ghi('anh ' + e); }
-}
-// Một đồng hồ 25 lần mỗi giây: đọc chuột (không cần quyền), mỗi 3 giây kiểm tra khung và đồng bộ ảnh nền
-function nhip() {
-  demNhip++;
-  if (!dangChoi) {
-    var nut = 0; try { nut = $.NSEvent.pressedMouseButtons & 1; } catch (e) {}
-    var p = $.NSEvent.mouseLocation;
-    if (nutTruoc && !nut && laManHinhNen(p)) {
-      for (var i = 0; i < cacCuaSo.length; i++) { var v = viTriTrong(i, p); if (v) guiLenh(i, 'c/' + v.x + '/' + v.y); }
-    } else if (!nut && demNhip % 3 === 0 && (!diemCu || Math.abs(diemCu.x - p.x) + Math.abs(diemCu.y - p.y) > 6)) {
-      diemCu = { x: p.x, y: p.y };
-      for (var j = 0; j < cacCuaSo.length; j++) { var m = viTriTrong(j, p); if (m) guiLenh(j, 'm/' + m.x + '/' + m.y); }
-    }
-    nutTruoc = nut;
-  }
-  if (demNhip % 75 !== 0) return;
-  for (var k = 0; k < cacCuaSo.length; k++) {
-    var f = cacCuaSo[k].frame, kh = cacKhung[k];
-    if (f.size.height !== kh.size.height || f.size.width !== kh.size.width || f.origin.y !== kh.origin.y || f.origin.x !== kh.origin.x) cacCuaSo[k].setFrameDisplay(kh, true);
-  }
-  if (!cacWeb.length) return;
-  var t = ''; try { t = cacWeb[0].title.js || ''; } catch (e) {}
-  if (t.indexOf('anh:https://') === 0) {
-    var u = t.slice(4);
-    if (/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(u) && u !== anhDaDat) { anhDaDat = u; datAnhHeThong(u); }
-  }
-}
-function batDau() {
-  if (cacCuaSo.length) return;
-  $.NSApplication.sharedApplication.setActivationPolicy(1);
-  dk = $.MaiDieuKhien2.alloc.init;
-  taoCuaSo();
   thanh = $.NSStatusBar.systemStatusBar.statusItemWithLength(-1);
-  thanh.button.setTitle('🌄');
+  thanh.button.setTitle('❄︎');
   var menu = $.NSMenu.alloc.init;
-  mucChoi = themMuc(menu, 'Bấm chơi với hình nền', 'choi:');
-  themMuc(menu, 'Hình nền khác', 'khac:');
-  themMuc(menu, 'Hiệu ứng khác', 'hieuUng:');
-  menu.addItem($.NSMenuItem.separatorItem);
-  themMuc(menu, 'Tắt hình nền động', 'thoat:');
+  var m = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent('Tắt hiệu ứng trên hình nền', 'thoat:', '');
+  m.setTarget(dk); menu.addItem(m);
   thanh.setMenu(menu);
-  $.NSTimer.scheduledTimerWithTimeIntervalTargetSelectorUserInfoRepeats(0.04, dk, 'nhip:', null, true);
+  $.NSTimer.scheduledTimerWithTimeIntervalTargetSelectorUserInfoRepeats(3, dk, 'nhip:', null, true);
 }
 function run() { try { batDau(); ghi('da chay, so man hinh ' + cacCuaSo.length); } catch (e) { ghi('LOI ' + e); } }
 function reopen() { try { batDau(); } catch (e) { ghi('LOI ' + e); } }
@@ -271,16 +194,15 @@ EOA
   launchctl kickstart "gui/$UID_NAY/vn.hinhnenmai.hinhnendong" 2>/dev/null || true
   for i in 1 2 3 4 5 6 7 8 9 10; do pgrep -f "HinhNenCuaMai.app/Contents/MacOS" >/dev/null 2>&1 && break; sleep 1; done
   pgrep -f "HinhNenCuaMai.app/Contents/MacOS" >/dev/null 2>&1 || open -n -g "$APP" 2>/dev/null
-  echo "Đã bật hình nền động."
+  echo "Đã bật lớp hiệu ứng trên hình nền."
 else
   echo "LỖI: không tạo được ứng dụng hình nền động (chụp màn hình cửa sổ này gửi Claude)."
 fi
 
 echo ""
 echo "XONG. Hình nền và màn hình khoá Mac sẽ đổi ảnh thật mỗi 2 giờ, theo mùa. Ảnh đầu tiên hiện sau vài giây."
-echo "Đang kiểm tra hình nền động (20 giây)..."
+echo "Đang kiểm tra (20 giây)..."
 sleep 20
-if pgrep -f 'HinhNenCuaMai.app/Contents/MacOS' >/dev/null 2>&1; then echo "KIỂM TRA: hình nền động ĐANG CHẠY."; else echo "KIỂM TRA: hình nền động KHÔNG CHẠY (chụp màn hình cửa sổ này gửi Claude)."; echo "--- nhật ký lỗi ---"; grep -m 3 -E "reason:|Terminating app|HinhNen:" "$LOG" 2>/dev/null; grep -m 1 -A 12 "Last Exception Backtrace\|First throw call stack" "$LOG" 2>/dev/null | head -14; fi
-echo "Nhấp vào chỗ trống trên màn hình nền để chơi: 4 lần đổi hình, 5 lần đổi hiệu ứng."
-echo "Biểu tượng 🌄 trên thanh menu: bấm chơi, đổi hình, đổi hiệu ứng hoặc tắt hình nền động."
+if pgrep -f 'HinhNenCuaMai.app/Contents/MacOS' >/dev/null 2>&1; then echo "KIỂM TRA: hiệu ứng trên hình nền ĐANG CHẠY."; else echo "KIỂM TRA: hiệu ứng KHÔNG CHẠY (chụp màn hình cửa sổ này gửi Claude)."; echo "--- nhật ký lỗi ---"; grep -m 3 -E "reason:|Terminating app|HinhNen:" "$LOG" 2>/dev/null; grep -m 1 -A 12 "Last Exception Backtrace\|First throw call stack" "$LOG" 2>/dev/null | head -14; fi
+echo "Muốn tắt hiệu ứng: bấm ❄︎ trên thanh menu, chọn Tắt hiệu ứng trên hình nền."
 echo "Bạn có thể đóng cửa sổ Terminal này."
