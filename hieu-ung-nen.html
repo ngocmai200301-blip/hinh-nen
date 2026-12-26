@@ -13,29 +13,42 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-event
 <body>
 <canvas id="fx"></canvas>
 <script>window.__laHinhNen = true;</script>
-<script src="hieu-ung.js?v=9"></script>
+<script src="hieu-ung.js?v=10"></script>
 <script>
 (function () {
   var HU = window.HieuUng;
-  // Hiệu ứng theo mùa (giống cách chọn ảnh nền) và theo giờ: tối thì thêm sao
-  var THEO_MUA = {
-    dong: [['tuyet'], ['tuyet', 'lapanh'], ['tuyet', 'suong']],
-    xuan: [['canhhoa'], ['canhhoa', 'buom'], ['bocongan', 'buom']],
-    ha: [['buom', 'nang'], ['bui', 'nang'], ['domdom']],
-    thu: [['la'], ['la', 'suong'], ['la', 'bui']]
-  };
+  // Mỗi 5 phút đổi sang một hiệu ứng khác, dùng hết cả 25 loại.
+  // Hiệu ứng hợp mùa xuất hiện nhiều hơn; tối thì ưu tiên sao, sao băng, cực quang, đom đóm, đèn lồng.
+  var HOP_MUA = { dong: ['tuyet', 'lapanh', 'suong'], xuan: ['canhhoa', 'buom', 'bocongan'], ha: ['buom', 'nang', 'domdom', 'bui'], thu: ['la', 'suong', 'bui'] };
+  var DEM = ['sao', 'saobang', 'muasaobang', 'cucquang', 'domdom', 'longden'];
+  var NGAY_KHONG = ['sao', 'muasaobang', 'cucquang', 'longden', 'domdom'];
   function muaNay(d) { var t = d.getMonth() + 1; return t === 12 || t <= 2 ? 'dong' : t <= 5 ? 'xuan' : t <= 8 ? 'ha' : 'thu'; }
+  function ngauNhien(n) { n = (n ^ 61) ^ (n >>> 16); n = n + (n << 3); n = n ^ (n >>> 4); n = Math.imul(n, 0x27d4eb2d); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; }
   function chon() {
     var d = new Date(), mua = muaNay(d), gio = d.getHours(), dem = gio >= 19 || gio < 5;
-    var bo = THEO_MUA[mua], ds = bo[Math.floor(d.getTime() / 1800000) % bo.length].slice();
-    if (dem) { ds = ds.filter(function (f) { return f !== 'nang' && f !== 'bui'; }); ds.push('sao'); if (mua === 'ha') ds.push('domdom'); }
+    var luot = Math.floor(d.getTime() / 300000);
+    var tui = HU.DANH_SACH.filter(function (f) { return dem ? f !== 'nang' && f !== 'bui' : NGAY_KHONG.indexOf(f) < 0; });
+    HOP_MUA[mua].forEach(function (f) { tui.push(f, f); });
+    if (dem) DEM.forEach(function (f) { tui.push(f, f); });
+    var f = tui[Math.floor(ngauNhien(luot) * tui.length)];
+    var ds = [f];
+    if (dem && DEM.indexOf(f) < 0) ds.push('sao');
     HU.dat(ds, mua);
+  }
+  // Khi có bản mới trên trang, tự tải lại (không cần cài lại)
+  var banNay = null;
+  function xemBanMoi() {
+    if (!window.fetch) return;
+    fetch(location.pathname + '?kiemtra=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+      if (banNay === null) banNay = t; else if (t !== banNay) location.reload();
+    }).catch(function () {});
   }
   HU.khoiDong(document.getElementById('fx'));
   HU.matDo(0.8);
   HU.tietKiem(true);
   chon();
-  setInterval(chon, 60000);
+  setInterval(chon, 15000);
+  xemBanMoi(); setInterval(xemBanMoi, 600000);
 })();
 </script>
 </body>
