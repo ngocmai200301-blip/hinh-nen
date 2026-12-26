@@ -9,7 +9,7 @@ UID_NAY=$(id -u)
 
 if [ "$1" = "go" ]; then
   launchctl bootout "gui/$UID_NAY" "$PLIST" 2>/dev/null || true
-  rm -f "$PLIST"; rm -rf "$DIR"; rm -rf "$HOME/Applications/Hình nền của Mai.app"
+  rm -f "$PLIST"; rm -rf "$DIR"; launchctl bootout "gui/$UID_NAY" "$HOME/Library/LaunchAgents/vn.hinhnenmai.hinhnendong.plist" 2>/dev/null || true; rm -f "$HOME/Library/LaunchAgents/vn.hinhnenmai.hinhnendong.plist"; pkill -f "Hình nền của Mai.app" 2>/dev/null || true; rm -rf "$HOME/Applications/Hình nền của Mai.app"
   echo "Đã gỡ phần đổi ảnh màn hình khoá và ứng dụng Hình nền của Mai."
   exit 0
 fi
@@ -60,57 +60,112 @@ EOP
 
 launchctl bootout "gui/$UID_NAY" "$PLIST" 2>/dev/null || true
 launchctl bootstrap "gui/$UID_NAY" "$PLIST"
-# Ứng dụng "Hình nền của Mai": cửa sổ phủ kín màn hình, cả phần tai thỏ, bấm và chơi được. Thoát: Cmd + Q
+# Hình nền động thật sự: nằm sau các biểu tượng màn hình, phủ kín cả phần tai thỏ, tự chạy khi mở máy.
+# Biểu tượng trên thanh menu: "Bấm chơi với hình nền", "Hình nền khác", "Hiệu ứng khác", "Tắt hình nền động".
 APP="$HOME/Applications/Hình nền của Mai.app"
+AGENT="$HOME/Library/LaunchAgents/vn.hinhnenmai.hinhnendong.plist"
+pkill -f "Hình nền của Mai.app" 2>/dev/null || true
 mkdir -p "$HOME/Applications"
 rm -rf "$APP"
-JS="$DIR/ung-dung.js"
+JS="$DIR/hinh-nen-dong.js"
 cat > "$JS" <<'EOJ'
 ObjC.import('Cocoa');
 ObjC.import('WebKit');
 var LINK = 'https://ngocmai200301-blip.github.io/hinh-nen/';
-var cuaSo = null, web = null, lopCuaSo = 'NSWindow';
-try {
-  ObjC.registerSubclass({
-    name: 'MaiCuaSo', superclass: 'NSWindow',
-    methods: {
-      'canBecomeKeyWindow': { types: ['bool', []], implementation: function () { return true; } },
-      'canBecomeMainWindow': { types: ['bool', []], implementation: function () { return true; } }
-    }
+var MUC_NEN = -2147483628, MUC_CHOI = -2147483607;
+try { ObjC.import('CoreGraphics'); MUC_NEN = $.CGWindowLevelForKey(2); MUC_CHOI = $.CGWindowLevelForKey(3) + 1; } catch (e) {}
+var cacCuaSo = [], cacWeb = [], dangChoi = false, dk = null, mucChoi = null, thanh = null;
+function chayJs(ma) { cacWeb.forEach(function (w) { try { w.evaluateJavaScriptCompletionHandler(ma, null); } catch (e) {} }); }
+function datCheDo(choi) {
+  dangChoi = choi;
+  cacCuaSo.forEach(function (c, i) {
+    c.setLevel(choi ? MUC_CHOI : MUC_NEN);
+    c.setIgnoresMouseEvents(!choi);
+    if (choi && i === 0) { c.makeKeyAndOrderFront(null); c.makeFirstResponder(cacWeb[0]); }
+    else c.orderBack(null);
   });
-  lopCuaSo = 'MaiCuaSo';
-} catch (e) {}
-function moCuaSo() {
+  if (choi) $.NSApplication.sharedApplication.activateIgnoringOtherApps(true);
+  chayJs("document.documentElement.classList.toggle('plash-is-browsing-mode'," + (choi ? 'true' : 'false') + ")");
+  if (mucChoi) mucChoi.setTitle(choi ? 'Xong, cho hình nền về sau biểu tượng' : 'Bấm chơi với hình nền');
+}
+ObjC.registerSubclass({
+  name: 'MaiDieuKhien', superclass: 'NSObject',
+  methods: {
+    'choi:': { types: ['void', ['id']], implementation: function () { datCheDo(!dangChoi); } },
+    'khac:': { types: ['void', ['id']], implementation: function () { chayJs("document.getElementById('bSau').click()"); } },
+    'hieuUng:': { types: ['void', ['id']], implementation: function () { chayJs("document.dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true}))"); } },
+    'thoat:': { types: ['void', ['id']], implementation: function () { $.NSApplication.sharedApplication.terminate(null); } }
+  }
+});
+var LOP = 'NSWindow';
+try { ObjC.registerSubclass({
+  name: 'MaiCuaSo', superclass: 'NSWindow',
+  methods: {
+    'canBecomeKeyWindow': { types: ['bool', []], implementation: function () { return true; } },
+    'canBecomeMainWindow': { types: ['bool', []], implementation: function () { return true; } }
+  }
+}); LOP = 'MaiCuaSo'; } catch (e) {}
+function themMuc(menu, ten, hanhDong) {
+  var m = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent(ten, hanhDong, '');
+  m.setTarget(dk); menu.addItem(m); return m;
+}
+function batDau() {
+  if (cacCuaSo.length) { datCheDo(true); return; }
   var app = $.NSApplication.sharedApplication;
-  if (!cuaSo) {
-    var khung = $.NSScreen.mainScreen.frame;
-    cuaSo = $[lopCuaSo].alloc.initWithContentRectStyleMaskBackingDefer(khung, 0, 2, false);
-    cuaSo.setLevel(25);
-    cuaSo.setHidesOnDeactivate(true);
-    cuaSo.setReleasedWhenClosed(false);
-    cuaSo.setBackgroundColor($.NSColor.blackColor);
+  app.setActivationPolicy(1);
+  dk = $.MaiDieuKhien.alloc.init;
+  var mh = $.NSScreen.screens;
+  for (var i = 0; i < mh.count; i++) {
+    var khung = mh.objectAtIndex(i).frame;
+    var c = $[LOP].alloc.initWithContentRectStyleMaskBackingDefer(khung, 0, 2, false);
+    c.setLevel(MUC_NEN);
+    c.setCollectionBehavior(1 | 16 | 64);
+    c.setIgnoresMouseEvents(true);
+    c.setReleasedWhenClosed(false);
+    c.setBackgroundColor($.NSColor.blackColor);
     var cfg = $.WKWebViewConfiguration.alloc.init;
     try { cfg.setMediaTypesRequiringUserActionForPlayback(0); } catch (e) {}
-    web = $.WKWebView.alloc.initWithFrameConfiguration(cuaSo.contentView.bounds, cfg);
-    web.setAutoresizingMask(18);
-    cuaSo.contentView.addSubview(web);
-    web.loadRequest($.NSURLRequest.requestWithURL($.NSURL.URLWithString(LINK)));
+    var w = $.WKWebView.alloc.initWithFrameConfiguration(c.contentView.bounds, cfg);
+    w.setAutoresizingMask(18);
+    c.contentView.addSubview(w);
+    w.loadRequest($.NSURLRequest.requestWithURL($.NSURL.URLWithString(LINK)));
+    c.orderBack(null);
+    cacCuaSo.push(c); cacWeb.push(w);
   }
-  cuaSo.setFrameDisplay($.NSScreen.mainScreen.frame, true);
-  cuaSo.makeKeyAndOrderFront(null);
-  cuaSo.makeFirstResponder(web);
-  app.activateIgnoringOtherApps(true);
+  thanh = $.NSStatusBar.systemStatusBar.statusItemWithLength(-1);
+  thanh.retain;
+  thanh.button.setTitle('🌄');
+  var menu = $.NSMenu.alloc.init;
+  mucChoi = themMuc(menu, 'Bấm chơi với hình nền', 'choi:');
+  themMuc(menu, 'Hình nền khác', 'khac:');
+  themMuc(menu, 'Hiệu ứng khác', 'hieuUng:');
+  menu.addItem($.NSMenuItem.separatorItem);
+  themMuc(menu, 'Tắt hình nền động', 'thoat:');
+  thanh.setMenu(menu);
 }
-function run() { moCuaSo(); }
-function reopen() { moCuaSo(); }
+function run() { batDau(); }
+function reopen() { batDau(); }
 EOJ
 osacompile -l JavaScript -s -o "$APP" "$JS" >/dev/null 2>&1 || true
-if [ -d "$APP" ] && ! defaults read com.apple.dock persistent-apps 2>/dev/null | grep -q "H%C3%ACnh%20n%E1%BB%81n\|Hình nền của Mai"; then
-  defaults write com.apple.dock persistent-apps -array-add "<dict><key>tile-data</key><dict><key>file-data</key><dict><key>_CFURLString</key><string>$APP</string><key>_CFURLStringType</key><integer>0</integer></dict></dict></dict>" && killall Dock 2>/dev/null || true
+if [ -d "$APP" ]; then
+  /usr/libexec/PlistBuddy -c "Add :LSUIElement bool true" "$APP/Contents/Info.plist" >/dev/null 2>&1 && codesign --force --sign - "$APP" >/dev/null 2>&1 || true
+  cat > "$AGENT" <<EOA
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>vn.hinhnenmai.hinhnendong</string>
+  <key>ProgramArguments</key><array><string>/usr/bin/open</string><string>-g</string><string>$APP</string></array>
+  <key>RunAtLoad</key><true/>
+</dict></plist>
+EOA
+  launchctl bootout "gui/$UID_NAY" "$AGENT" 2>/dev/null || true
+  launchctl bootstrap "gui/$UID_NAY" "$AGENT" 2>/dev/null || open -g "$APP"
+  echo "Đã bật hình nền động."
+else
+  echo "Không tạo được hình nền động trên máy này. Ảnh nền thật vẫn được đặt."
 fi
-[ -d "$APP" ] && open "$APP" || true
 
 echo ""
 echo "XONG. Hình nền và màn hình khoá Mac sẽ đổi ảnh thật mỗi 2 giờ, theo mùa. Ảnh đầu tiên hiện sau vài giây."
-echo "Ứng dụng Hình nền của Mai đã nằm trong Dock: bấm vào là mở bản động phủ kín màn hình. Thoát bằng Cmd + Q."
+echo "Hình nền động nằm sau các biểu tượng và tự chạy khi mở máy. Bấm biểu tượng 🌄 trên thanh menu để chơi với hình nền, đổi hình hoặc tắt."
 echo "Bạn có thể đóng cửa sổ Terminal này."
