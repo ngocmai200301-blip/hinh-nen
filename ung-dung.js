@@ -899,6 +899,16 @@
     else if (k === 'anh') { khamPha('gocnhin'); anhKhac(); }
   };
   window.__anhNen = function () { return (anhNay && anhNay.u) || ''; };
+  // App hình nền trên Mac gửi lệnh qua phần # của địa chỉ (không cần quyền gì): c=nhấp, m=di chuột, p=phím, che=chế độ chơi
+  addEventListener('hashchange', function () {
+    var h = location.hash.slice(1).split('/'), lenh = h[0];
+    try {
+      if (lenh === 'c') window.__nhapNen(+h[1], +h[2]);
+      else if (lenh === 'm') window.__diChuot(+h[1], +h[2]);
+      else if (lenh === 'p') window.__phim(h[1]);
+      else if (lenh === 'che') document.documentElement.classList.toggle('plash-is-browsing-mode', h[1] === '1');
+    } catch (e) {}
+  });
   // Khi là hình nền trên Mac: ghi ảnh đang hiện vào tiêu đề để app đặt cùng ảnh cho màn hình nền và màn hình khoá
   if (window.__laHinhNen) setInterval(function () { var u = window.__anhNen(); if (u && document.title !== 'anh:' + u) document.title = 'anh:' + u; }, 2000);
   window.__diChuot = function (x, y) {
