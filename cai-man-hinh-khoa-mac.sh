@@ -8,10 +8,28 @@ PLIST="$HOME/Library/LaunchAgents/vn.hinhnenmai.doianh.plist"
 UID_NAY=$(id -u)
 
 if [ "$1" = "go" ]; then
+  # Gỡ sạch mọi bản cũ: tắt app, xoá app, xoá phần tự chạy, xoá quyền Trợ năng đã hỏi. Giữ nguyên ảnh nền đang có.
   pkill -x Plash 2>/dev/null || true
-  launchctl bootout "gui/$UID_NAY" "$PLIST" 2>/dev/null || true
-  rm -f "$PLIST"; rm -rf "$DIR"; launchctl bootout "gui/$UID_NAY" "$HOME/Library/LaunchAgents/vn.hinhnenmai.hinhnendong.plist" 2>/dev/null || true; rm -f "$HOME/Library/LaunchAgents/vn.hinhnenmai.hinhnendong.plist"; pkill -f 'Applications/H.*Mai\.app/Contents/MacOS' 2>/dev/null || true; for f in "$HOME/Applications/"H*Mai.app; do [ -e "$f" ] && rm -rf "$f"; done || true
-  echo "Đã gỡ phần đổi ảnh màn hình khoá và ứng dụng Hình nền của Mai."
+  for L in vn.hinhnenmai.doianh vn.hinhnenmai.hinhnendong; do
+    launchctl bootout "gui/$UID_NAY/$L" 2>/dev/null || true
+    launchctl bootout "gui/$UID_NAY" "$HOME/Library/LaunchAgents/$L.plist" 2>/dev/null || true
+    rm -f "$HOME/Library/LaunchAgents/$L.plist"
+  done
+  pkill -f 'Applications/H.*Mai\.app/Contents/MacOS' 2>/dev/null || true
+  sleep 1
+  pkill -9 -f 'Applications/H.*Mai\.app/Contents/MacOS' 2>/dev/null || true
+  for f in "$HOME/Applications/"H*Mai.app; do
+    [ -e "$f" ] || continue
+    ID=$(defaults read "$f/Contents/Info" CFBundleIdentifier 2>/dev/null)
+    [ -n "$ID" ] && tccutil reset Accessibility "$ID" >/dev/null 2>&1
+    rm -rf "$f"
+  done
+  tccutil reset Accessibility com.apple.ScriptEditor.id.HinhNenCuaMai >/dev/null 2>&1
+  # Giữ ảnh nền hiện tại: chép nó ra chỗ khác rồi mới xoá thư mục
+  for a in "$DIR"/khoa-*.jpg "$DIR"/anh-*.jpg; do [ -e "$a" ] && cp "$a" "$HOME/Pictures/Hinh-nen-giu-lai.jpg" && GIU="$HOME/Pictures/Hinh-nen-giu-lai.jpg"; done
+  rm -rf "$DIR"
+  [ -n "$GIU" ] && osascript -l JavaScript -e 'ObjC.import("AppKit"); function run(a){var u=$.NSURL.fileURLWithPath(a[0]);var ws=$.NSWorkspace.sharedWorkspace;var sc=$.NSScreen.screens;for(var i=0;i<sc.count;i++){ws.setDesktopImageURLForScreenOptionsError(u,sc.objectAtIndex(i),$({}),null)}}' "$GIU" >/dev/null 2>&1
+  if pgrep -f 'HinhNenCuaMai.app/Contents/MacOS' >/dev/null 2>&1; then echo "KIỂM TRA: vẫn còn chạy (chụp màn hình gửi Claude)."; else echo "ĐÃ GỠ SẠCH. Không còn hình nền động, không còn hộp hỏi quyền Trợ năng. Ảnh nền hiện tại được giữ lại."; fi
   exit 0
 fi
 
