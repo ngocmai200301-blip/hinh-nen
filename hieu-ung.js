@@ -337,10 +337,17 @@
   }
 
   // ---------- vòng lặp ----------
-  var truoc = 0;
+  var truoc = 0, lanVongCuoi = 0;
+  // Khi chạy làm hình nền trên Mac, macOS có thể coi trang là bị che và dừng requestAnimationFrame.
+  // Lúc đó dùng đồng hồ dự phòng để hiệu ứng vẫn chạy.
+  setInterval(function () { if (window.__laHinhNen && performance.now() - lanVongCuoi > 250) buoc(performance.now()); }, 33);
   function vong(t) {
     requestAnimationFrame(vong);
-    if (document.hidden) { truoc = t; return; }
+    lanVongCuoi = performance.now();
+    if (document.hidden && !window.__laHinhNen) { truoc = t; return; }
+    buoc(t);
+  }
+  function buoc(t) {
     var cach = 1000 / fpsMax;
     if (t - lanVeTruoc < cach - 2) return;
     lanVeTruoc = t;

@@ -891,6 +891,13 @@
     if (laTroiDem()) { HU.chomSao(x, y); khamPha('chomsao'); } else { HU.no(x, y); khamPha('gieo'); }
     demNhapTang();
   };
+  window.__phim = function (k) {
+    hoatDong();
+    if (k === 'sau') { khamPha('bonnhap'); canhTiep(1); bao('<b>Hình nền khác</b>', 2); }
+    else if (k === 'truoc') canhTiep(-1);
+    else if (k === 'hieuung') fxKhac();
+    else if (k === 'anh') { khamPha('gocnhin'); anhKhac(); }
+  };
   window.__anhNen = function () { return (anhNay && anhNay.u) || ''; };
   window.__diChuot = function (x, y) {
     document.documentElement.style.setProperty('--px', ((x / innerWidth - 0.5) * -22) + 'px');
