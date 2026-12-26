@@ -2,7 +2,7 @@
    Tạo tự động từ danh sách; có thể sửa tay như du-lieu-canh.js. */
 window.GOI['quoc-gia'] = { ten: 'Các nước trên thế giới', trongSo: 3 };
 window.GOI['meo'] = { ten: 'Các loài mèo', trongSo: 1.3 };
-window.GOI['video'] = { ten: 'Video động', trongSo: 1 };
+window.GOI['video'] = { ten: 'Video động', trongSo: 0.6 };
 window.CANH = window.CANH.concat([
   {"id": "qg-thanh-duong-xanh-mazar-i-sharif", "goi": "quoc-gia", "ten": "Thánh đường Xanh Mazar-i-Sharif", "noi": "Afghanistan", "q": "Blue Mosque Mazar-i-Sharif", "fx": ["mua-nay", "chim"], "am": "gio", "info": "Một trong những địa danh nổi tiếng nhất của Afghanistan."},
   {"id": "qg-pho-co-berat", "goi": "quoc-gia", "ten": "Phố cổ Berat", "noi": "Albania", "q": "Berat Albania", "fx": ["mua-nay", "chim"], "am": "gio", "info": "Một trong những địa danh nổi tiếng nhất của Albania."},
