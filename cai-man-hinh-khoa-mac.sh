@@ -9,7 +9,7 @@ UID_NAY=$(id -u)
 
 if [ "$1" = "go" ]; then
   launchctl bootout "gui/$UID_NAY" "$PLIST" 2>/dev/null || true
-  rm -f "$PLIST"; rm -rf "$DIR"; launchctl bootout "gui/$UID_NAY" "$HOME/Library/LaunchAgents/vn.hinhnenmai.hinhnendong.plist" 2>/dev/null || true; rm -f "$HOME/Library/LaunchAgents/vn.hinhnenmai.hinhnendong.plist"; pkill -f "Hình nền của Mai.app" 2>/dev/null || true; rm -rf "$HOME/Applications/Hình nền của Mai.app"
+  rm -f "$PLIST"; rm -rf "$DIR"; launchctl bootout "gui/$UID_NAY" "$HOME/Library/LaunchAgents/vn.hinhnenmai.hinhnendong.plist" 2>/dev/null || true; rm -f "$HOME/Library/LaunchAgents/vn.hinhnenmai.hinhnendong.plist"; pkill -f 'Applications/H.*Mai\.app/Contents/MacOS' 2>/dev/null || true; for f in "$HOME/Applications/"H*Mai.app; do [ -e "$f" ] && rm -rf "$f"; done || true
   echo "Đã gỡ phần đổi ảnh màn hình khoá và ứng dụng Hình nền của Mai."
   exit 0
 fi
@@ -62,11 +62,24 @@ launchctl bootout "gui/$UID_NAY" "$PLIST" 2>/dev/null || true
 launchctl bootstrap "gui/$UID_NAY" "$PLIST"
 # Hình nền động thật sự: nằm sau các biểu tượng màn hình, phủ kín cả phần tai thỏ, tự chạy khi mở máy.
 # Biểu tượng trên thanh menu: "Bấm chơi với hình nền", "Hình nền khác", "Hiệu ứng khác", "Tắt hình nền động".
-APP="$HOME/Applications/Hình nền của Mai.app"
+APP="$HOME/Applications/HinhNenCuaMai.app"
 AGENT="$HOME/Library/LaunchAgents/vn.hinhnenmai.hinhnendong.plist"
-pkill -f "Hình nền của Mai.app" 2>/dev/null || true
+# Tắt và xoá hẳn mọi bản cũ (bản mở cửa sổ web), kể cả biểu tượng trong Dock
+launchctl bootout "gui/$UID_NAY" "$AGENT" 2>/dev/null || true
+pkill -f 'Applications/H.*Mai\.app/Contents/MacOS' 2>/dev/null || true
+sleep 1
+pkill -9 -f 'Applications/H.*Mai\.app/Contents/MacOS' 2>/dev/null || true
+for f in "$HOME/Applications/"H*Mai.app; do [ -e "$f" ] && rm -rf "$f"; done || true
+TAM="$DIR/dock.plist"
+if defaults export com.apple.dock "$TAM" 2>/dev/null; then
+  DOI=0; i=0
+  while v=$(/usr/libexec/PlistBuddy -c "Print :persistent-apps:$i:tile-data:file-data:_CFURLString" "$TAM" 2>/dev/null); do
+    case "$v" in *Mai.app*|*Mai.app/) /usr/libexec/PlistBuddy -c "Delete :persistent-apps:$i" "$TAM"; DOI=1;; *) i=$((i+1));; esac
+  done
+  if [ "$DOI" = 1 ]; then defaults import com.apple.dock "$TAM" && killall Dock 2>/dev/null || true; fi
+  rm -f "$TAM"
+fi
 mkdir -p "$HOME/Applications"
-rm -rf "$APP"
 JS="$DIR/hinh-nen-dong.js"
 cat > "$JS" <<'EOJ'
 ObjC.import('Cocoa');
@@ -110,7 +123,7 @@ function themMuc(menu, ten, hanhDong) {
   m.setTarget(dk); menu.addItem(m); return m;
 }
 function batDau() {
-  if (cacCuaSo.length) { datCheDo(true); return; }
+  if (cacCuaSo.length) return;
   var app = $.NSApplication.sharedApplication;
   app.setActivationPolicy(1);
   dk = $.MaiDieuKhien.alloc.init;
@@ -144,7 +157,7 @@ function batDau() {
   thanh.setMenu(menu);
 }
 function run() { batDau(); }
-function reopen() { batDau(); }
+function reopen() { if (!cacCuaSo.length) batDau(); }
 EOJ
 osacompile -l JavaScript -s -o "$APP" "$JS" >/dev/null 2>&1 || true
 if [ -d "$APP" ]; then
