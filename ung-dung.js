@@ -499,7 +499,7 @@
       hoi.innerHTML = 'Điền từ đúng: ' + cau[2].slice(0, i).replace(/</g, '&lt;') + '<b>_____</b>' + cau[2].slice(i + cau[3].length).replace(/</g, '&lt;');
       dung = cau[3]; cacLua = tronMang([dung].concat(cau[4]));
     }
-    kq.textContent = ''; lua.innerHTML = '';
+    kq.textContent = ''; lua.innerHTML = ''; $('tvVd').style.display = 'none';
     cacLua.forEach(function (t) {
       var b = el('button', null, t);
       b.onclick = function (e) {
@@ -519,7 +519,7 @@
           if (CD.colSai.length > 50) CD.colSai.shift();
           kq.textContent = 'Chưa đúng. Đáp án: ' + dung + ' (' + cau[0] + ': ' + cau[1] + ')';
         }
-        khamPha('collocation'); luu(); veDiem();
+        $('tvVd').style.display = ''; khamPha('collocation'); luu(); veDiem();
       };
       lua.appendChild(b);
     });
