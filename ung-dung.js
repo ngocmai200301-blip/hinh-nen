@@ -47,6 +47,9 @@
     ['quacau', 'Lắc quả cầu tuyết', 'Lắc chuột thật nhanh qua lại.', 'Nếu cả màn hình là một quả cầu tuyết...'],
     ['gioxoay', 'Gió từ bàn tay', 'Vung chuột nhanh qua tuyết, lá hay cánh hoa.', 'Vung tay qua những thứ đang rơi.'],
     ['gocnhin', 'Góc nhìn khác', 'Nhấp đúp để xem ảnh khác của cùng nơi.', 'Nhấp hai lần thật nhanh.'],
+    ['bonnhap', 'Hình nền khác', 'Nhấp nhanh 4 lần để sang hình nền khác.', 'Nhấp liền 4 cái thật nhanh.'],
+    ['namnhap', 'Hiệu ứng khác', 'Nhấp nhanh 5 lần để đổi sang hiệu ứng khác.', 'Nhấp liền 5 cái thật nhanh.'],
+    ['collocation', 'Học collocation', 'Nhấp vào thẻ tiếng Anh để làm bài tập, phím V để mở nhanh.', 'Thẻ tiếng Anh dưới tên nơi có bài tập.'],
     ['buuthiep', 'Bưu thiếp', 'Nhấp ba lần liền để bật hoặc tắt.', 'Ba lần nhấp liền nhau thì sao?'],
     ['chomsao', 'Nối chòm sao', 'Nhấp lên trời đêm để đặt sao, các sao tự nối với nhau.', 'Ban đêm, bầu trời là trang giấy của bạn.'],
     ['zoom', 'Ống kính phóng to', 'Giữ Shift và lăn chuột.', 'Một phím giữ chữ hoa, cộng với con lăn.'],
@@ -451,14 +454,76 @@
     henFxNN = setTimeout(fxNgauNhien, giay * 1000);
   }
 
-  // ---------- TỪ TIẾNG ANH ----------
+  // ---------- COLLOCATION TIẾNG ANH ----------
+  var CHU_DE_GOI = { 'ky-quan': 'dl', 'quoc-gia': 'dl', 'phong-canh': 'tn', 'video': 'tn', 'con-vat': 'dv', 'meo': 'dv', 'dem-sao': 'vt', 'vu-tru': 'vt' };
+  var colLech = 0, colNay = null;
+  var KHEN = ['Chuẩn rồi!', 'Giỏi quá!', 'Đúng rồi!', 'Tuyệt!', 'Chính xác!', 'Quá đỉnh!'];
+  function tronMang(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.random() * (i + 1) | 0, t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function timCol(ten) { var C = window.COLLOCATION || []; for (var i = 0; i < C.length; i++) if (C[i][0] === ten) return C[i]; return null; }
+  function chonCol() {
+    var C = window.COLLOCATION || []; if (!C.length || !canhNay) return null;
+    CD.colSai = CD.colSai || [];
+    var h = hash(canhNay.id.length * 977 + canhNay.id.charCodeAt(0) * 31 + canhNay.id.charCodeAt(canhNay.id.length - 1) + (CD.chiSo[canhNay.id] || 0) * 7 + Math.floor(Date.now() / 7200000) + colLech * 131);
+    if (CD.colSai.length && h % 4 === 0) { var r = timCol(CD.colSai[h % CD.colSai.length]); if (r) return r; }
+    var cd = CHU_DE_GOI[canhNay.goi] || 'tn';
+    var nhom = C.filter(function (x) { return x[5] === (h % 10 < 3 ? 'ch' : cd); });
+    if (!nhom.length) nhom = C;
+    return nhom[(h >>> 4) % nhom.length];
+  }
   function veTuVung() {
-    var o = $('tuvung'), TV = window.TU_VUNG || [];
-    if (!CD.tuVung || !canhNay || !TV.length) { o.style.display = 'none'; return; }
-    var t = TV[hash(canhNay.id.length * 977 + canhNay.id.charCodeAt(0) * 31 + canhNay.id.charCodeAt(canhNay.id.length - 1) + (CD.chiSo[canhNay.id] || 0) * 7 + Math.floor(Date.now() / 7200000)) % TV.length];
-    o.style.display = '';
-    $('tvTu').textContent = t[0]; $('tvLoai').textContent = t[1]; $('tvNghia').textContent = t[2]; $('tvVd').textContent = t[3];
-    o.dataset.tu = t[0]; o.dataset.vd = t[3];
+    var o = $('tuvung');
+    if (!CD.tuVung || !canhNay || !(window.COLLOCATION || []).length) { o.style.display = 'none'; return; }
+    var r = chonCol(); if (!r) { o.style.display = 'none'; return; }
+    colNay = r; o.style.display = '';
+    $('tvTu').textContent = r[0]; $('tvNghia').textContent = r[1]; $('tvVd').textContent = r[2];
+    o.dataset.tu = r[0]; o.dataset.vd = r[2];
+    CD.colDaGap = (CD.colDaGap || []).filter(function (x) { return x !== r[0]; }); CD.colDaGap.push(r[0]);
+    if (CD.colDaGap.length > 60) CD.colDaGap.shift();
+    taoBai();
+  }
+  function veDiem() {
+    $('tvDiem').textContent = 'Đúng ' + (CD.colDung || 0) + ' câu · chuỗi ' + (CD.colChuoi || 0) + ((CD.colSai || []).length ? ' · cần ôn ' + CD.colSai.length : '');
+  }
+  function taoBai() {
+    if (!colNay) return;
+    var r = colNay, hoi = $('tvHoi'), lua = $('tvLua'), kq = $('tvKq'), cu = (CD.colDaGap || []).filter(function (x) { return x !== r[0]; });
+    var kieu = Math.random(), cau = r, dung, cacLua;
+    if (kieu < 0.3 && cu.length >= 3) {
+      cau = timCol(cu[Math.random() * cu.length | 0]) || r;
+      var nghiaKhac = tronMang((window.COLLOCATION || []).filter(function (x) { return x[1] !== cau[1]; })).slice(0, 3).map(function (x) { return x[1]; });
+      hoi.innerHTML = 'Ôn lại: <b>' + cau[0] + '</b> nghĩa là gì?';
+      dung = cau[1]; cacLua = tronMang([dung].concat(nghiaKhac));
+    } else {
+      if (kieu < 0.5 && cu.length >= 3) cau = timCol(cu[Math.random() * cu.length | 0]) || r;
+      var i = cau[2].indexOf(cau[3]);
+      hoi.innerHTML = 'Điền từ đúng: ' + cau[2].slice(0, i).replace(/</g, '&lt;') + '<b>_____</b>' + cau[2].slice(i + cau[3].length).replace(/</g, '&lt;');
+      dung = cau[3]; cacLua = tronMang([dung].concat(cau[4]));
+    }
+    kq.textContent = ''; lua.innerHTML = '';
+    cacLua.forEach(function (t) {
+      var b = el('button', null, t);
+      b.onclick = function (e) {
+        e.stopPropagation(); if (lua.dataset.xong === '1') return; lua.dataset.xong = '1';
+        CD.colSai = CD.colSai || [];
+        Array.prototype.forEach.call(lua.children, function (x) { if (x.textContent === dung) x.classList.add('dung'); });
+        if (t === dung) {
+          CD.colDung = (CD.colDung || 0) + 1; CD.colChuoi = (CD.colChuoi || 0) + 1;
+          CD.colSai = CD.colSai.filter(function (x) { return x !== cau[0]; });
+          kq.textContent = KHEN[Math.random() * KHEN.length | 0] + ' ' + cau[0] + ': ' + cau[1];
+          doc(cau[2]);
+          var bb = b.getBoundingClientRect(); try { HU.no(bb.left + bb.width / 2, bb.top); } catch (er) {}
+          if (CD.colChuoi % 5 === 0) { try { HU.phaoHoa(); } catch (er) {} bao('Chuỗi <b>' + CD.colChuoi + '</b> câu đúng liền!', 3); }
+        } else {
+          b.classList.add('sai'); CD.colChuoi = 0;
+          if (CD.colSai.indexOf(cau[0]) < 0) CD.colSai.push(cau[0]);
+          if (CD.colSai.length > 50) CD.colSai.shift();
+          kq.textContent = 'Chưa đúng. Đáp án: ' + dung + ' (' + cau[0] + ': ' + cau[1] + ')';
+        }
+        khamPha('collocation'); luu(); veDiem();
+      };
+      lua.appendChild(b);
+    });
+    lua.dataset.xong = ''; veDiem();
   }
   function doc(chu) { try { var u = new window.SpeechSynthesisUtterance(chu); u.lang = "en-US"; u.rate = 0.9; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch (e) {} }
 
@@ -626,7 +691,7 @@
     var tp = el('input'); tp.id = 'thanhPho'; tp.placeholder = 'Ví dụ: Hà Nội'; tp.value = CD.thanhPho || ''; tp.style.cssText = 'background:rgba(255,255,255,.1);border:1px solid var(--vien);border-radius:10px;padding:7px 10px;font-size:16px;width:180px';
     tp.onchange = function () { CD.thanhPho = tp.value.trim(); luu(); capNhatThoiTiet(); bao(CD.thanhPho ? 'Đang lấy thời tiết ở <b>' + anToan(CD.thanhPho) + '</b>' : 'Đã tắt thời tiết', 2.5); };
     b.appendChild(hang('Thành phố của bạn', tp));
-    b.appendChild(hang('Hiện một từ tiếng Anh cho mỗi cảnh', hop(CD.tuVung, function (v) { CD.tuVung = v; veTuVung(); })));
+    b.appendChild(hang('Hiện collocation tiếng Anh kèm bài tập cho mỗi cảnh', hop(CD.tuVung, function (v) { CD.tuVung = v; veTuVung(); })));
     b.appendChild(el('h3', null, 'Âm thanh'));
     var al = el('input'); al.type = 'range'; al.min = 0; al.max = 1; al.step = 0.05; al.value = CD.amLuong; al.oninput = function () { CD.amLuong = +al.value; AT.amLuong(CD.amLuong); luu(); };
     b.appendChild(hang('Âm lượng âm thanh thiên nhiên', al));
@@ -743,7 +808,7 @@
   var TU = { tuyet: ['tuyet', 'tuyet', 30], mua: ['mua', 'mua', 30], saobang: ['saobang', 'muasaobang', 25], yeu: ['yeu', 'tim', 20], love: ['yeu', 'tim', 20], tet: ['tet', 'phaohoa', 25], hoa: ['hoa', 'canhhoa', 30], domdom: ['domdom', 'domdom', 40], cucquang: ['cucquang', 'cucquang', 40], trungthu: ['trungthu', 'longden', 40], buom: ['buom', 'buom', 40], sam: ['sam', 'set', 30], chim: ['chim', 'chim', 30], bongbong: ['bongbong', 'bongbong', 30] };
   var NHAN = { tuyet: 'Tuyết rơi', mua: 'Mưa', saobang: 'Mưa sao băng', yeu: 'Trái tim bay', tet: 'Pháo hoa', hoa: 'Cánh hoa', domdom: 'Đom đóm', cucquang: 'Cực quang', trungthu: 'Đèn lồng', buom: 'Bướm', sam: 'Mưa giông', chim: 'Đàn chim', bongbong: 'Bong bóng' };
   var dem = '', henPhim = null, KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'], konami = [];
-  var PHIM = { x: moHieuUng, s: moCaiDat, i: moThe, g: moThuVien, c: doiKieuDongHo, l: function () { moLich(0); }, a: batTatAmThanh, z: thien, b: hiTho, o: tapTrung, f: thaTim, e: doiHieuUng, h: moBiMat, r: function () { khamPha('ngaunhien'); hienCanh(CANH[Math.random() * CANH.length | 0]); }, p: buuThiep };
+  var PHIM = { x: moHieuUng, s: moCaiDat, i: moThe, g: moThuVien, c: doiKieuDongHo, l: function () { moLich(0); }, a: batTatAmThanh, z: thien, b: hiTho, o: tapTrung, f: thaTim, e: doiHieuUng, v: function () { if (CD.tuVung) moCol(); }, h: moBiMat, r: function () { khamPha('ngaunhien'); hienCanh(CANH[Math.random() * CANH.length | 0]); }, p: buuThiep };
   document.addEventListener('keydown', function (e) {
     if (e.target.closest && e.target.closest('input,textarea,select')) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -807,10 +872,22 @@
     if (laTroiDem()) { HU.chomSao(e.clientX, e.clientY); khamPha('chomsao'); }
     else { HU.no(e.clientX, e.clientY); khamPha('gieo'); }
   });
+  var demNhap = 0, henNhap = null, fxNhapCu = null;
+  function fxKhac() {
+    var ds = HU.DANH_SACH.filter(function (f) { return f !== fxNhapCu; }), f = ds[Math.random() * ds.length | 0];
+    fxNhapCu = f; HU.dat([f], muaHienTai()); khamPha('namnhap');
+    bao('Hiệu ứng: <b>' + HU.TEN[f] + '</b> · nhấp 5 lần để đổi tiếp', 2.5);
+  }
   addEventListener('click', function (e) {
     if (trenGiaoDien(e.target) || bangMo) return;
-    if (e.detail === 2) { khamPha('gocnhin'); anhKhac(); }
-    if (e.detail === 3) buuThiep();
+    demNhap++; clearTimeout(henNhap);
+    henNhap = setTimeout(function () {
+      var n = demNhap; demNhap = 0;
+      if (n === 2) { khamPha('gocnhin'); anhKhac(); }
+      else if (n === 3) buuThiep();
+      else if (n === 4) { khamPha('bonnhap'); canhTiep(1); bao('<b>Hình nền khác</b> · nhấp 4 lần để đổi tiếp', 2); }
+      else if (n >= 5) fxKhac();
+    }, 380);
   });
   addEventListener('wheel', function (e) {
     if (bangMo || trenGiaoDien(e.target)) return;
@@ -840,7 +917,11 @@
   $('gio').onclick = doiKieuDongHo; $('ngay').onclick = function () { moLich(0); }; $('amlich').onclick = function () { moLich(0); };
   $('tennoi').onclick = moThe; $('mtmt').onclick = tuaNhanh; $('nen').onclick = dongBang;
   $('hitho').onclick = hiTho; $('taptrung').onclick = tapTrung;
-  $('tuvung').onclick = function (e) { e.stopPropagation(); var o = $('tuvung'); o.classList.toggle('mo'); doc(o.classList.contains('mo') ? o.dataset.tu + '. ' + o.dataset.vd : o.dataset.tu); };
+  function moCol() { var o = $('tuvung'); o.classList.toggle('mo'); if (o.classList.contains('mo')) { doc(o.dataset.tu); khamPha('collocation'); } }
+  $('tuvung').onclick = function (e) { e.stopPropagation(); if (e.target.closest('#tvMo')) return; moCol(); };
+  $('tvNghe').onclick = function (e) { e.stopPropagation(); doc($('tuvung').dataset.tu + '. ' + $('tuvung').dataset.vd); };
+  $('tvCau').onclick = function (e) { e.stopPropagation(); taoBai(); };
+  $('tvKhac').onclick = function (e) { e.stopPropagation(); colLech++; veTuVung(); };
 
   // ---------- NHỊP CHẠY ----------
   var oCu = null, phutCu = -1;

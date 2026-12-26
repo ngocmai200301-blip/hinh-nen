@@ -61,7 +61,12 @@ body.vi-giua #mtmt{left:calc(50% - 15px)} body.vi-phai #mtmt{left:auto;right:6vw
 #noi p{margin:2px 0 0;font-size:14px;color:var(--mo)}
 #tuvung{margin-top:10px;display:inline-block;background:var(--kinh);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--vien);border-radius:14px;padding:7px 13px;font-size:15px;cursor:pointer;text-shadow:none;max-width:min(520px,88vw)}
 #tuvung b{color:var(--mau);font-weight:600;font-size:17px}#tuvung small{color:var(--mo);font-style:italic}
-#tuvung em{display:none;margin-top:4px;color:var(--mo);font-size:14px}#tuvung.mo em{display:block}
+#tvMo{display:none;margin-top:6px;cursor:default}#tuvung.mo #tvMo{display:block}#tuvung.mo small{display:none}
+#tuvung em{display:block;color:var(--mo);font-size:14px;margin-bottom:6px}
+#tvHoi{font-size:15px;margin:4px 0 6px}#tvHoi b{font-size:15px;color:var(--mau)}
+#tvLua{display:flex;flex-wrap:wrap;gap:6px}#tvLua button,#tvNut button{font:inherit;font-size:14px;color:var(--chu);background:rgba(255,255,255,.1);border:1px solid var(--vien);border-radius:10px;padding:5px 11px;cursor:pointer}
+#tvLua button:hover,#tvNut button:hover{background:rgba(255,255,255,.2)}#tvLua button.dung{background:rgba(64,190,120,.55);border-color:rgba(120,240,170,.8)}#tvLua button.sai{background:rgba(220,70,70,.5);border-color:rgba(255,130,130,.8)}
+#tvKq{min-height:1.2em;margin:6px 0;font-size:14px;color:var(--mau)}#tvNut{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#tvDiem{font-size:12px;color:var(--mo);margin-left:4px}
 #nguon{position:fixed;right:1.6vw;bottom:1.2vh;font-size:11px;color:rgba(255,255,255,.55);max-width:46vw;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #nguon a{color:inherit}
 
@@ -188,7 +193,7 @@ body.lang #dh,body.lang #noi{opacity:.55}
   <div id="sk"></div>
 </div>
 <div id="noi" class="bong"><h1 id="tennoi" title="Chuyện về nơi này"></h1><p id="chonoi"></p>
-  <div id="tuvung" title="Nhấp để nghe đọc và xem câu ví dụ"><b id="tvTu"></b> <small id="tvLoai"></small> · <span id="tvNghia"></span><em id="tvVd"></em></div></div>
+  <div id="tuvung" title="Nhấp để nghe và làm bài tập"><div id="tvDau"><b id="tvTu"></b> · <span id="tvNghia"></span> <small>bài tập ›</small></div><div id="tvMo"><em id="tvVd"></em><div id="tvHoi"></div><div id="tvLua"></div><div id="tvKq"></div><div id="tvNut"><button id="tvNghe">Nghe</button><button id="tvCau">Câu khác</button><button id="tvKhac">Collocation khác</button><span id="tvDiem"></span></div></div></div></div>
 <div id="nguon" class="bong"></div>
 <div id="cau" class="bong"></div>
 <div id="loichao" class="bong"></div>
@@ -221,7 +226,7 @@ body.lang #dh,body.lang #noi{opacity:.55}
 <script src="cai-dat-cua-mai.js"></script>
 <script src="du-lieu-canh.js"></script>
 <script src="du-lieu-them.js"></script>
-<script src="tu-vung.js"></script>
+<script src="collocation.js"></script>
 <script src="am-lich.js"></script>
 <script src="hieu-ung.js"></script>
 <script src="am-thanh.js"></script>

@@ -60,25 +60,57 @@ EOP
 
 launchctl bootout "gui/$UID_NAY" "$PLIST" 2>/dev/null || true
 launchctl bootstrap "gui/$UID_NAY" "$PLIST"
-# Ứng dụng "Hình nền của Mai" trên máy: mở bản động toàn màn hình, bấm và chơi được
+# Ứng dụng "Hình nền của Mai": cửa sổ phủ kín màn hình, cả phần tai thỏ, bấm và chơi được. Thoát: Cmd + Q
 APP="$HOME/Applications/Hình nền của Mai.app"
-LINK="https://ngocmai200301-blip.github.io/hinh-nen/"
 mkdir -p "$HOME/Applications"
 rm -rf "$APP"
-osacompile -o "$APP" -e "do shell script \"if [ -d '/Applications/Google Chrome.app' ]; then open -na 'Google Chrome' --args --app=$LINK --start-fullscreen; else open -a Safari '$LINK'; fi\"" >/dev/null 2>&1 || true
-if [ -d "$APP" ] && ! defaults read com.apple.dock persistent-apps 2>/dev/null | grep -q "HinhNenCuaMai\|Hình nền của Mai\|H%C3%ACnh"; then
+JS="$DIR/ung-dung.js"
+cat > "$JS" <<'EOJ'
+ObjC.import('Cocoa');
+ObjC.import('WebKit');
+var LINK = 'https://ngocmai200301-blip.github.io/hinh-nen/';
+var cuaSo = null, web = null, lopCuaSo = 'NSWindow';
+try {
+  ObjC.registerSubclass({
+    name: 'MaiCuaSo', superclass: 'NSWindow',
+    methods: {
+      'canBecomeKeyWindow': { types: ['bool', []], implementation: function () { return true; } },
+      'canBecomeMainWindow': { types: ['bool', []], implementation: function () { return true; } }
+    }
+  });
+  lopCuaSo = 'MaiCuaSo';
+} catch (e) {}
+function moCuaSo() {
+  var app = $.NSApplication.sharedApplication;
+  if (!cuaSo) {
+    var khung = $.NSScreen.mainScreen.frame;
+    cuaSo = $[lopCuaSo].alloc.initWithContentRectStyleMaskBackingDefer(khung, 0, 2, false);
+    cuaSo.setLevel(25);
+    cuaSo.setHidesOnDeactivate(true);
+    cuaSo.setReleasedWhenClosed(false);
+    cuaSo.setBackgroundColor($.NSColor.blackColor);
+    var cfg = $.WKWebViewConfiguration.alloc.init;
+    try { cfg.setMediaTypesRequiringUserActionForPlayback(0); } catch (e) {}
+    web = $.WKWebView.alloc.initWithFrameConfiguration(cuaSo.contentView.bounds, cfg);
+    web.setAutoresizingMask(18);
+    cuaSo.contentView.addSubview(web);
+    web.loadRequest($.NSURLRequest.requestWithURL($.NSURL.URLWithString(LINK)));
+  }
+  cuaSo.setFrameDisplay($.NSScreen.mainScreen.frame, true);
+  cuaSo.makeKeyAndOrderFront(null);
+  cuaSo.makeFirstResponder(web);
+  app.activateIgnoringOtherApps(true);
+}
+function run() { moCuaSo(); }
+function reopen() { moCuaSo(); }
+EOJ
+osacompile -l JavaScript -s -o "$APP" "$JS" >/dev/null 2>&1 || true
+if [ -d "$APP" ] && ! defaults read com.apple.dock persistent-apps 2>/dev/null | grep -q "H%C3%ACnh%20n%E1%BB%81n\|Hình nền của Mai"; then
   defaults write com.apple.dock persistent-apps -array-add "<dict><key>tile-data</key><dict><key>file-data</key><dict><key>_CFURLString</key><string>$APP</string><key>_CFURLStringType</key><integer>0</integer></dict></dict></dict>" && killall Dock 2>/dev/null || true
 fi
-# Nếu máy có Plash: đặt bản động làm hình nền luôn (thay hình cũ)
-if [ -d "/Applications/Plash.app" ]; then
-  open -a Plash; sleep 3
-  open "plash:add?url=https%3A%2F%2Fngocmai200301-blip.github.io%2Fhinh-nen%2F&title=Hinh%20nen%20cua%20Mai" || true
-  echo "Đã đặt bản động làm hình nền trong Plash."
-else
-  [ -d "$APP" ] && open "$APP" || true
-fi
+[ -d "$APP" ] && open "$APP" || true
 
 echo ""
 echo "XONG. Hình nền và màn hình khoá Mac sẽ đổi ảnh thật mỗi 2 giờ, theo mùa. Ảnh đầu tiên hiện sau vài giây."
-echo "Ứng dụng Hình nền của Mai đã nằm trong Dock và thư mục Ứng dụng của bạn: bấm vào là mở bản động toàn màn hình."
+echo "Ứng dụng Hình nền của Mai đã nằm trong Dock: bấm vào là mở bản động phủ kín màn hình. Thoát bằng Cmd + Q."
 echo "Bạn có thể đóng cửa sổ Terminal này."
