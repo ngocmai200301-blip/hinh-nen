@@ -1,0 +1,54 @@
+HÌNH NỀN CỦA MAI · cách dùng
+
+XEM THỬ NGAY
+Nhấp đúp file index.html. Trang mở trong Safari hoặc Chrome, ảnh thật tự tải từ Wikimedia Commons (cần mạng).
+
+ĐẶT LÀM HÌNH NỀN MAC (miễn phí, không tốn token)
+1. Cài ứng dụng Plash miễn phí trên App Store.
+2. Để thư mục Hinh-nen-Mai này ở chỗ cố định, ví dụ thư mục Tài liệu (Documents).
+3. Mở Plash > biểu tượng Plash trên thanh menu > Add Website > dán link: https://ngocmai200301-blip.github.io/hinh-nen/
+   (Hoặc chọn trang trên máy (Local Website) > chọn thư mục Hinh-nen-Mai.)
+4. Muốn chơi với hình nền: bật Browsing Mode trong menu Plash. Tắt đi để dùng màn hình nền như bình thường.
+
+PHÍM VÀ CHUỘT
+Hình nền có nhiều bí mật để tự khám phá. Nhấn H (hoặc nút ngôi sao) để xem gợi ý.
+
+NGÀY QUAN TRỌNG
+Thêm trong Cài đặt (phím S), hoặc ghi vào file cai-dat-cua-mai.js bằng TextEdit.
+
+THÊM CẢNH MỚI
+Mở du-lieu-canh.js, chép một dòng có sẵn và sửa tên, nơi, từ khoá tìm ảnh (tiếng Anh).
+
+Ảnh: Wikimedia Commons, ảnh tự do (phạm vi công cộng hoặc Creative Commons). Tên tác giả và giấy phép hiện ở góc dưới bên phải.
+
+HIỆU ỨNG
+Tất cả cách chơi đã mở sẵn. Hình nền tự thêm hiệu ứng ngẫu nhiên hợp với ảnh, đổi mỗi 3 phút.
+Nút tia sáng (hoặc phím X) mở bảng hiệu ứng: nhấp để xem thử, đánh dấu Luôn bật để giữ.
+
+IPHONE: ĐỔI ẢNH THẬT CHO MÀN HÌNH KHOÁ VÀ MÀN HÌNH CHÍNH MỖI 2 GIỜ
+Tạo phím tắt tên "Hình nền Mai" trong app Phím tắt, gồm các tác vụ theo thứ tự:
+ 1. Văn bản: mỗi dòng một từ khoá tiếng Anh (Mount Fuji, Machu Picchu, Milky Way, aurora, cat, nebula...)
+ 2. Tách văn bản theo Dòng mới
+ 3. Lấy mục từ danh sách: Mục ngẫu nhiên
+ 4. Mã hoá URL (văn bản: Mục từ danh sách)
+ 5. URL: https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrnamespace=6&gsrlimit=30&prop=imageinfo&iiprop=url&iiurlwidth=4200&iiurlheight=2800&gsrsearch=incategory%3AFeatured_pictures_on_Wikimedia_Commons%20[Văn bản đã mã hoá]
+ 6. Lấy nội dung của URL
+ 7. Lấy giá trị từ điển: khoá query
+ 8. Lấy giá trị từ điển: khoá pages
+ 9. Lấy mục từ danh sách: Mục ngẫu nhiên
+10. Lấy giá trị từ điển: khoá imageinfo
+11. Lấy mục từ danh sách: Mục đầu tiên
+12. Lấy giá trị từ điển: khoá thumburl
+13. Lấy nội dung của URL
+14. Đặt ảnh hình nền: Màn hình khoá và Màn hình chính, tắt Hiển thị bản xem trước
+Rồi vào tab Tự động hoá > dấu + > Thời gian trong ngày: 6:00, Hằng ngày, Chạy ngay > chọn phím tắt Hình nền Mai.
+Làm lại cho 8:00, 10:00, 12:00, 14:00, 16:00, 18:00, 20:00, 22:00.
+
+MÀN HÌNH KHOÁ MAC ĐỔI ẢNH MỖI 2 GIỜ
+Mở Terminal, dán dòng này rồi nhấn Enter:
+  curl -fsSL https://ngocmai200301-blip.github.io/hinh-nen/cai-man-hinh-khoa-mac.sh | bash
+Muốn gỡ: dán dòng này:
+  curl -fsSL https://ngocmai200301-blip.github.io/hinh-nen/cai-man-hinh-khoa-mac.sh | bash -s go
+
+IPHONE MỞ BẢN CÓ HIỆU ỨNG
+Mở Safari, vào https://ngocmai200301-blip.github.io/hinh-nen/ > nút Chia sẻ > Thêm vào MH chính.

@@ -1,0 +1,53 @@
+#!/bin/bash
+# Hình nền của Mai: đổi ảnh nền Mac (và màn hình khoá) bằng ảnh chụp thật mỗi 2 giờ.
+# Ảnh lấy từ Wikimedia Commons (ảnh tự do). Không tốn token, không cần cài thêm gì.
+# Gỡ bỏ: chạy lại script này với chữ "go":  bash cai-man-hinh-khoa-mac.sh go
+set -e
+DIR="$HOME/Library/Application Support/HinhNenMai"
+PLIST="$HOME/Library/LaunchAgents/vn.hinhnenmai.doianh.plist"
+UID_NAY=$(id -u)
+
+if [ "$1" = "go" ]; then
+  launchctl bootout "gui/$UID_NAY" "$PLIST" 2>/dev/null || true
+  rm -f "$PLIST"; rm -rf "$DIR"
+  echo "Đã gỡ phần đổi ảnh màn hình khoá."
+  exit 0
+fi
+
+mkdir -p "$DIR" "$HOME/Library/LaunchAgents"
+
+cat > "$DIR/doi-anh.sh" <<'EOS'
+#!/bin/bash
+DIR="$HOME/Library/Application Support/HinhNenMai"
+TUKHOA=("Mount Fuji" "Machu Picchu" "Santorini" "Matterhorn" "Lofoten" "Dolomites" "Hallstatt" "Moraine Lake" "Grand Canyon" "Yosemite"
+ "Ha Long Bay" "Taj Mahal" "Angkor Wat" "Patagonia" "Iceland waterfall" "Kirkjufell" "Lake Bled" "Plitvice" "Monument Valley" "Antelope Canyon"
+ "Zhangjiajie" "Guilin" "Kyoto autumn" "cherry blossoms" "lavender field" "Tuscany" "Sahara" "Maldives" "Bora Bora" "Milford Sound"
+ "aurora borealis" "Milky Way" "star trails" "nebula" "galaxy" "Saturn" "Earth from space" "cat" "kitten" "tiger" "snow leopard" "red fox"
+ "Venice" "Prague" "Paris" "Petra" "Cappadocia" "Neuschwanstein" "Mont Saint-Michel" "Swiss Alps" "Norway fjord" "Banff" "New Zealand mountains")
+TK="${TUKHOA[$RANDOM % ${#TUKHOA[@]}]}"
+TKMA=$(printf '%s' "$TK" | sed 's/ /%20/g')
+URL="https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrnamespace=6&gsrlimit=40&prop=imageinfo&iiprop=url%7Csize&iiurlwidth=3840&gsrsearch=incategory%3AFeatured_pictures_on_Wikimedia_Commons%20${TKMA}"
+JSON=$(curl -fsSL -A "HinhNenMai/1.0 (personal wallpaper)" "$URL") || exit 0
+ANH=$(osascript -l JavaScript -e 'function run(a){try{var p=JSON.parse(a[0]).query.pages.filter(function(x){var i=x.imageinfo&&x.imageinfo[0];return i&&i.thumburl&&i.width>i.height*1.2&&i.width>=2000});if(!p.length)return "";return p[Math.floor(Math.random()*p.length)].imageinfo[0].thumburl}catch(e){return ""}}' "$JSON")
+[ -z "$ANH" ] && exit 0
+TEP="$DIR/anh-$(date +%s).jpg"
+curl -fsSL -A "HinhNenMai/1.0 (personal wallpaper)" -o "$TEP" "$ANH" || exit 0
+osascript -l JavaScript -e 'ObjC.import("AppKit"); function run(a){var u=$.NSURL.fileURLWithPath(a[0]);var ws=$.NSWorkspace.sharedWorkspace;var sc=$.NSScreen.screens;for(var i=0;i<sc.count;i++){ws.setDesktopImageURLForScreenOptionsError(u,sc.objectAtIndex(i),$({}),null)}}' "$TEP"
+ls -t "$DIR"/anh-*.jpg 2>/dev/null | tail -n +4 | while read -r f; do rm -f "$f"; done
+EOS
+chmod +x "$DIR/doi-anh.sh"
+
+cat > "$PLIST" <<EOP
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>vn.hinhnenmai.doianh</string>
+  <key>ProgramArguments</key><array><string>/bin/bash</string><string>$DIR/doi-anh.sh</string></array>
+  <key>StartInterval</key><integer>7200</integer>
+  <key>RunAtLoad</key><true/>
+</dict></plist>
+EOP
+
+launchctl bootout "gui/$UID_NAY" "$PLIST" 2>/dev/null || true
+launchctl bootstrap "gui/$UID_NAY" "$PLIST"
+echo "Xong. Ảnh nền và màn hình khoá Mac sẽ đổi ảnh thật mỗi 2 giờ. Ảnh đầu tiên sẽ hiện sau ít giây."
