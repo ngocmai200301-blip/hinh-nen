@@ -1,5 +1,5 @@
 #!/bin/bash
-# Hình nền của Mai: đổi ảnh nền Mac (và màn hình khoá) bằng ảnh chụp thật mỗi 2 giờ.
+# Hình nền của Mai: đổi ảnh nền Mac (và màn hình khoá) bằng ảnh chụp thật mỗi 2 giờ, theo mùa và theo giờ (tối là trời sao, vũ trụ).
 # Ảnh lấy từ Wikimedia Commons (ảnh tự do). Không tốn token, không cần cài thêm gì.
 # Gỡ bỏ: chạy lại script này với chữ "go":  bash cai-man-hinh-khoa-mac.sh go
 set -e
@@ -19,11 +19,21 @@ mkdir -p "$DIR" "$HOME/Library/LaunchAgents"
 cat > "$DIR/doi-anh.sh" <<'EOS'
 #!/bin/bash
 DIR="$HOME/Library/Application Support/HinhNenMai"
-TUKHOA=("Mount Fuji" "Machu Picchu" "Santorini" "Matterhorn" "Lofoten" "Dolomites" "Hallstatt" "Moraine Lake" "Grand Canyon" "Yosemite"
+THANG=$((10#$(date +%m))); GIO=$((10#$(date +%H)))
+CHUNG=("Mount Fuji" "Machu Picchu" "Santorini" "Matterhorn" "Lofoten" "Dolomites" "Hallstatt" "Moraine Lake" "Grand Canyon" "Yosemite"
  "Ha Long Bay" "Taj Mahal" "Angkor Wat" "Patagonia" "Iceland waterfall" "Kirkjufell" "Lake Bled" "Plitvice" "Monument Valley" "Antelope Canyon"
- "Zhangjiajie" "Guilin" "Kyoto autumn" "cherry blossoms" "lavender field" "Tuscany" "Sahara" "Maldives" "Bora Bora" "Milford Sound"
- "aurora borealis" "Milky Way" "star trails" "nebula" "galaxy" "Saturn" "Earth from space" "cat" "kitten" "tiger" "snow leopard" "red fox"
- "Venice" "Prague" "Paris" "Petra" "Cappadocia" "Neuschwanstein" "Mont Saint-Michel" "Swiss Alps" "Norway fjord" "Banff" "New Zealand mountains")
+ "Zhangjiajie" "Guilin" "Tuscany" "Sahara" "Maldives" "Bora Bora" "Milford Sound" "Venice" "Prague" "Petra" "Cappadocia" "Neuschwanstein"
+ "Mont Saint-Michel" "Swiss Alps" "Norway fjord" "Banff" "Torres del Paine" "Uluru" "Pamukkale" "Bagan" "Kyoto" "Sydney Opera House"
+ "cat" "kitten" "tiger" "snow leopard" "lion" "polar bear" "humpback whale" "flamingo")
+case $THANG in
+  12|1|2) MUA=("snow mountain" "winter forest snow" "aurora borealis" "frozen lake" "snowy village" "Christmas market" "ice cave" "red fox snow" "snowy owl" "Japanese macaque snow");;
+  3|4|5) MUA=("cherry blossoms" "tulip fields" "spring flowers meadow" "Mount Fuji cherry blossoms" "Keukenhof" "wisteria" "spring forest" "hummingbird" "butterfly" "Hanami");;
+  6|7|8) MUA=("lavender field" "tropical beach" "sunflower field" "Maldives" "coral reef" "summer alpine meadow" "waterfall" "Bora Bora" "sea turtle" "dolphin");;
+  *) MUA=("autumn forest" "autumn maple Kyoto" "rice terraces" "autumn leaves lake" "fall foliage" "autumn Japan" "deer autumn" "vineyard autumn" "Jiuzhaigou" "golden larch");;
+esac
+DEM=("Milky Way" "aurora borealis" "star trails" "nebula" "galaxy" "Saturn" "Earth from space" "full moon" "Orion Nebula" "Andromeda Galaxy")
+if [ "$GIO" -ge 19 ] || [ "$GIO" -lt 5 ]; then TUKHOA=("${DEM[@]}" "${DEM[@]}" "${MUA[@]}");
+else TUKHOA=("${CHUNG[@]}" "${MUA[@]}" "${MUA[@]}" "${MUA[@]}"); fi
 TK="${TUKHOA[$RANDOM % ${#TUKHOA[@]}]}"
 TKMA=$(printf '%s' "$TK" | sed 's/ /%20/g')
 URL="https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrnamespace=6&gsrlimit=40&prop=imageinfo&iiprop=url%7Csize&iiurlwidth=3840&gsrsearch=incategory%3AFeatured_pictures_on_Wikimedia_Commons%20${TKMA}"
@@ -50,4 +60,6 @@ EOP
 
 launchctl bootout "gui/$UID_NAY" "$PLIST" 2>/dev/null || true
 launchctl bootstrap "gui/$UID_NAY" "$PLIST"
-echo "Xong. Ảnh nền và màn hình khoá Mac sẽ đổi ảnh thật mỗi 2 giờ. Ảnh đầu tiên sẽ hiện sau ít giây."
+echo ""
+echo "XONG. Hình nền và màn hình khoá Mac sẽ đổi ảnh thật mỗi 2 giờ, theo mùa. Ảnh đầu tiên hiện sau vài giây."
+echo "Bạn có thể đóng cửa sổ Terminal này."

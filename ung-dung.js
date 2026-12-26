@@ -264,7 +264,7 @@
     return ra;
   }
   var _coVideo = null;
-  function coVideo() { if (_coVideo === null) { var v = document.createElement('video'); _coVideo = !!(v.canPlayType && (v.canPlayType('video/webm; codecs="vp9"') || v.canPlayType('video/mp4'))); } return _coVideo; }
+  function coVideo() { if (document.documentElement.classList.contains('is-plash-app')) return false; if (_coVideo === null) { var v = document.createElement('video'); _coVideo = !!(v.canPlayType && (v.canPlayType('video/webm; codecs="vp9"') || v.canPlayType('video/mp4'))); } return _coVideo; }
   function goiApiVideo(timKiem) {
     var url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrnamespace=6&gsrlimit=40' +
       '&gsrsearch=' + encodeURIComponent(timKiem + ' filetype:video') + '&prop=videoinfo&viprop=url%7Csize%7Cmime%7Cderivatives%7Cextmetadata&viurlwidth=1920' +
@@ -344,7 +344,8 @@
         vd.muted = true; vd.loop = true; vd.autoplay = true; vd.playsInline = true; vd.setAttribute('playsinline', ''); vd.setAttribute('muted', '');
         if (item.u) vd.poster = item.u;
         vd.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover';
-        var het = setTimeout(function () { if (!xongRoi) { xongRoi = true; vd.remove(); xong && xong(false); } }, 25000);
+        var hong = function () { if (xongRoi) return; xongRoi = true; vd.remove(); if (item.u) datNen(item.u, xong); else if (xong) xong(false); };
+        var het = setTimeout(hong, 12000);
         vd.addEventListener('canplay', function () {
           if (xongRoi) return; xongRoi = true; clearTimeout(het);
           var moi = $('anh' + (1 - lopAnh)), cu = $('anh' + lopAnh);
@@ -354,7 +355,7 @@
           setTimeout(function () { cu.querySelectorAll('video').forEach(function (x) { x.pause(); x.remove(); }); }, 3000);
           xong && xong(true);
         }, { once: true });
-        vd.addEventListener('error', function () { if (!xongRoi) { xongRoi = true; clearTimeout(het); xong && xong(false); } }, { once: true });
+        vd.addEventListener('error', function () { clearTimeout(het); hong(); }, { once: true });
         vd.src = item.v; vd.load();
         return;
       }
@@ -858,6 +859,7 @@
   // ---------- KHỞI ĐỘNG ----------
   HU.khoiDong($('fx')); HU.matDo(CD.matDo); HU.tietKiem(CD.tietKiem);
   datKieuDongHo(CD.kieuDongHo); datViTri();
+  try { var tam = $('anh0'); tam.style.backgroundImage = 'url("' + canhVe(null, muaHienTai()) + '")'; tam.classList.add('hien'); lopAnh = 0; } catch (e) {}
   var o = oHienTai(); oCu = o;
   var dau = CD.hienTai && CD.hienTai.o === o && timCanh[CD.hienTai.id] ? timCanh[CD.hienTai.id] : chonCanh(o);
   hienCanh(dau, CD.hienTai && CD.hienTai.o === o ? CD.chiSo[dau.id] : null, !(CD.hienTai && CD.hienTai.o === o));
