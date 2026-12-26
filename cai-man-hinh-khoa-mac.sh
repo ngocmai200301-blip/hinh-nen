@@ -2,7 +2,7 @@
 # Hình nền của Mai: đổi ảnh nền Mac (và màn hình khoá) bằng ảnh chụp thật mỗi 2 giờ, theo mùa và theo giờ (tối là trời sao, vũ trụ).
 # Ảnh lấy từ Wikimedia Commons (ảnh tự do). Không tốn token, không cần cài thêm gì.
 # Gỡ bỏ: chạy lại script này với chữ "go":  bash cai-man-hinh-khoa-mac.sh go
-set -e
+# Không dùng set -e: một bước lỗi không được làm dừng cả phần cài hình nền động
 DIR="$HOME/Library/Application Support/HinhNenMai"
 PLIST="$HOME/Library/LaunchAgents/vn.hinhnenmai.doianh.plist"
 UID_NAY=$(id -u)
@@ -61,7 +61,8 @@ cat > "$PLIST" <<EOP
 EOP
 
 launchctl bootout "gui/$UID_NAY" "$PLIST" 2>/dev/null || true
-launchctl bootstrap "gui/$UID_NAY" "$PLIST"
+sleep 1
+launchctl bootstrap "gui/$UID_NAY" "$PLIST" 2>/dev/null || launchctl load -w "$PLIST" 2>/dev/null || true
 # Hình nền động thật sự: nằm sau các biểu tượng màn hình, phủ kín cả phần tai thỏ, tự chạy khi mở máy.
 # Biểu tượng trên thanh menu: "Bấm chơi với hình nền", "Hình nền khác", "Hiệu ứng khác", "Tắt hình nền động".
 APP="$HOME/Applications/HinhNenCuaMai.app"
@@ -136,7 +137,8 @@ function taoCuaSo() {
     var khung = mh.objectAtIndex(i).frame;
     var c = $[LOP].alloc.initWithContentRectStyleMaskBackingDefer(khung, 0, 2, false);
     c.setLevel(MUC_NEN);
-    c.setCollectionBehavior(1 | 16 | 64);
+    // Mọi không gian, đứng yên, không bị Stage Manager hay Mission Control xếp lại
+    try { c.setCollectionBehavior(1 | 16 | 64 | 256 | (1 << 17)); } catch (e) { c.setCollectionBehavior(1 | 16 | 64); }
     c.setIgnoresMouseEvents(true);
     c.setReleasedWhenClosed(false);
     c.setHasShadow(false);
@@ -223,7 +225,7 @@ function datAnhHeThong(u) {
 }
 function nhip() {
   nghePhim();
-  cacCuaSo.forEach(function (c, i) { try { var f = c.frame; if (f.size.height !== cacKhung[i].size.height || f.origin.y !== cacKhung[i].origin.y) c.setFrameDisplay(cacKhung[i], true); } catch (e) {} });
+  cacCuaSo.forEach(function (c, i) { try { var f = c.frame, k = cacKhung[i]; if (f.size.height !== k.size.height || f.size.width !== k.size.width || f.origin.y !== k.origin.y || f.origin.x !== k.origin.x) { c.setFrameDisplay(k, true); c.setFrameOrigin(k.origin); } } catch (e) {} });
   if (!cacWeb.length) return;
   try {
     cacWeb[0].evaluateJavaScriptCompletionHandler('window.__anhNen ? window.__anhNen() : ""', function (kq) {
@@ -266,7 +268,10 @@ if [ -d "$APP" ]; then
 </dict></plist>
 EOA
   launchctl bootout "gui/$UID_NAY" "$AGENT" 2>/dev/null || true
-  launchctl bootstrap "gui/$UID_NAY" "$AGENT" 2>/dev/null || open -g "$APP"
+  sleep 1
+  launchctl bootstrap "gui/$UID_NAY" "$AGENT" 2>/dev/null || launchctl load -w "$AGENT" 2>/dev/null || true
+  sleep 2
+  pgrep -f "HinhNenCuaMai.app/Contents/MacOS" >/dev/null 2>&1 || open -g "$APP"
   echo "Đã bật hình nền động."
 else
   echo "Không tạo được hình nền động trên máy này. Ảnh nền thật vẫn được đặt."
