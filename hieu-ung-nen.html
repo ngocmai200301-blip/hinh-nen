@@ -84,6 +84,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-event
   HU.matDo(0.8);
   HU.tietKiem(true);
   chon();
+  // Vừa bật lên: bắn pháo hoa vài giây để thấy lớp hiệu ứng đang chạy
+  setTimeout(function () { HU.them('phaohoa', 6); }, 1500);
   setInterval(chon, 10000);
   xemBanMoi(); setInterval(xemBanMoi, 600000);
 })();
