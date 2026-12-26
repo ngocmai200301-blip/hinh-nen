@@ -163,7 +163,9 @@
 
   // ---------- quản lý hạt ----------
   function soMucTieu(loai) { var n = (LOAI[loai] && LOAI[loai].so) || 0; return Math.round(n * matDo * (tietKiem ? 0.55 : 1) * (W * H / (1440 * 900)) ** 0.5); }
-  function dangChay() { var ds = lop.slice(); var now = performance.now(); for (var k in lopTam) if (lopTam[k] > now) { if (ds.indexOf(k) < 0) ds.push(k); } else delete lopTam[k]; return ds; }
+  // Trên màn hình chỉ được có tối đa 3 hiệu ứng cùng lúc (giữ những cái mới bật gần nhất)
+  var TOI_DA = 3;
+  function dangChay() { var ds = lop.slice(); var now = performance.now(); for (var k in lopTam) if (lopTam[k] > now) { if (ds.indexOf(k) < 0) ds.push(k); } else delete lopTam[k]; return ds.length > TOI_DA ? ds.slice(ds.length - TOI_DA) : ds; }
   function bomHat(dt) {
     var ds = dangChay(), dem = {};
     hat.forEach(function (p) { dem[p.t] = (dem[p.t] || 0) + 1; });
@@ -374,6 +376,7 @@
       return moi;
     },
     dangCo: function () { return dangChay(); },
+    toiDa: function (n) { if (n != null) TOI_DA = Math.max(1, n | 0); return TOI_DA; },
     them: function (id, giay) { if (!LOAI[id]) return; lopTam[id] = performance.now() + (giay || 20) * 1000; if (id === 'phaohoa') hen.phaohoa = 0; if (id === 'saobang' || id === 'muasaobang') hen.saobang = 0; if (id === 'chim') hen.chim = 0; if (id === 'set') hen.set = 0; },
     matDo: function (v) { if (v != null) matDo = Math.max(0, Math.min(2.5, v)); return matDo; },
     tietKiem: function (b) { tietKiem = !!b; fpsMax = b ? 30 : 60; coGian(); },
