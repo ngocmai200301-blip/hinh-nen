@@ -88,7 +88,7 @@ ObjC.import('Cocoa');
 ObjC.import('WebKit');
 try { ObjC.import('CoreGraphics'); } catch (e) {}
 try { ObjC.import('ApplicationServices'); } catch (e) {}
-var LINK = 'https://ngocmai200301-blip.github.io/hinh-nen/?hinhnen=1';
+var LINK = 'https://ngocmai200301-blip.github.io/hinh-nen/?hinhnen=1&t=' + Date.now();
 var MUC_NEN = -2147483628, MUC_CHOI = -2147483607;
 try { MUC_NEN = $.CGWindowLevelForKey(2); MUC_CHOI = $.CGWindowLevelForKey(3) + 1; } catch (e) {}
 var cacCuaSo = [], cacWeb = [], cacKhung = [], dangChoi = false, dk = null, mucChoi = null, thanh = null, theoDoi = [], coPhim = false, cuoiDi = 0;
